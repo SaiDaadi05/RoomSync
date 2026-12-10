@@ -89,12 +89,12 @@ export default function AiEthicsPage() {
           RoomSync uses <code>{ASSISTANT_MODEL}</code> at low effort. At Anthropic&apos;s list price ($4 per million input tokens and $20 per million output tokens), our estimates are:
         </p>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-slate-300"><th className="py-2 pr-4">Action</th><th className="py-2 pr-4">About</th><th className="py-2">Cost each</th></tr></thead>
+          <table className="w-full text-start text-sm">
+            <thead><tr className="border-b border-slate-300"><th className="py-2 pe-4">Action</th><th className="py-2 pe-4">About</th><th className="py-2">Cost each</th></tr></thead>
             <tbody>
-              <tr className="border-b border-slate-200"><td className="py-2 pr-4">Quick add</td><td className="py-2 pr-4">2 model calls, ~8,000 tokens in, ~600 out</td><td className="py-2">~4¢</td></tr>
-              <tr className="border-b border-slate-200"><td className="py-2 pr-4">Receipt photo</td><td className="py-2 pr-4">3 calls, ~18,000 in (the photo is ~2,500), ~1,500 out</td><td className="py-2">~10¢</td></tr>
-              <tr><td className="py-2 pr-4">Planner explanation</td><td className="py-2 pr-4">1 call, ~1,500 in, ~600 out</td><td className="py-2">~2¢</td></tr>
+              <tr className="border-b border-slate-200"><td className="py-2 pe-4">Quick add</td><td className="py-2 pe-4">2 model calls, ~8,000 tokens in, ~600 out</td><td className="py-2">~4¢</td></tr>
+              <tr className="border-b border-slate-200"><td className="py-2 pe-4">Receipt photo</td><td className="py-2 pe-4">3 calls, ~18,000 in (the photo is ~2,500), ~1,500 out</td><td className="py-2">~10¢</td></tr>
+              <tr><td className="py-2 pe-4">Planner explanation</td><td className="py-2 pe-4">1 call, ~1,500 in, ~600 out</td><td className="py-2">~2¢</td></tr>
             </tbody>
           </table>
         </div>

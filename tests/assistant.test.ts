@@ -217,3 +217,14 @@ describe("assistant", () => {
     await expect(explainWeekPlan(other.owner.id, household.id, 0, { client })).rejects.toThrow(/not a member/);
   });
 });
+
+describe("assistant language", () => {
+  it("asks the model to answer in the person's app language", async () => {
+    const { household, owner } = await makeHousehold(0);
+    const fake = fakeClient([() => ({ stop_reason: "end_turn", content: [{ type: "text", text: "¿Cuánto costó?" }] })]);
+    const r = await runAssistant(owner.id, household.id, "divide la pizza", [], { client: fake.client, locale: "es" });
+    expect(r.reply).toBe("¿Cuánto costó?");
+    const system = JSON.stringify((fake.calls[0] as unknown as { system: unknown }).system);
+    expect(system).toContain("Reply in Spanish");
+  });
+});

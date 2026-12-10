@@ -51,7 +51,7 @@ export default async function RecapPage({ searchParams }: { searchParams: Promis
                 <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden>
                   <div className="h-full rounded-full bg-brand-500" style={{ width: `${(p.minutes / maxMin) * 100}%` }} />
                 </div>
-                <span className="w-28 text-right text-xs tabular-nums text-muted">
+                <span className="w-28 text-end text-xs tabular-nums text-muted">
                   {p.done} done · {p.minutes} min{p.missed ? ` · ${p.missed} missed` : ""}
                 </span>
               </div>

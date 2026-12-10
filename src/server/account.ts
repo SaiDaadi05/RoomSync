@@ -37,6 +37,7 @@ export async function deleteAccount(userId: string, password: string) {
     prisma.pushSubscription.deleteMany({ where: { userId } }),
     prisma.passwordReset.deleteMany({ where: { userId } }),
     prisma.assistantAction.deleteMany({ where: { userId } }),
+    prisma.feedback.updateMany({ where: { userId }, data: { userId: null, canReply: false } }),
     prisma.loginFailure.deleteMany({ where: { email: user.email } }),
     prisma.user.update({
       where: { id: userId },

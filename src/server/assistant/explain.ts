@@ -4,7 +4,8 @@ import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
 import { requireMember } from "../access";
 import { buildProposals, weekBounds, workloadSummary } from "../planner";
-import { ASSISTANT_MODEL, assistantConfigured, callModel, getAnthropic, logUsage, rateLimit } from "./run";
+import { ASSISTANT_MODEL, assistantConfigured, callModel, getAnthropic, languageLine, logUsage, rateLimit } from "./run";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 
 /**
  * One plain-language line per planner suggestion, written by Claude from the facts the
@@ -46,7 +47,8 @@ type MessagesClient = Parameters<typeof callModel>[0];
 const cache = new Map<string, { at: number; lines: Record<string, string> }>();
 const CACHE_MS = 30 * 60_000;
 
-export async function explainWeekPlan(userId: string, householdId: string, weekOffset: number, deps: { client?: MessagesClient } = {}) {
+export async function explainWeekPlan(userId: string, householdId: string, weekOffset: number, deps: { client?: MessagesClient; locale?: Locale } = {}) {
+  const locale = deps.locale ?? DEFAULT_LOCALE;
   if (!deps.client && !assistantConfigured()) return {};
   const m = await requireMember(userId, householdId);
   const tz = m.household.timezone;
@@ -66,7 +68,7 @@ export async function explainWeekPlan(userId: string, householdId: string, weekO
     })),
   };
   const factsJson = JSON.stringify(facts);
-  const key = createHash("sha256").update(householdId + factsJson).digest("hex");
+  const key = createHash("sha256").update(householdId + locale + factsJson).digest("hex");
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.lines;
 
@@ -78,7 +80,7 @@ export async function explainWeekPlan(userId: string, householdId: string, weekO
     fallbacks: "default",
     output_config: { effort: "low", format: { type: "json_schema", schema: outputSchema as unknown as Record<string, unknown> } },
     system: [{ type: "text", text: SYSTEM }],
-    messages: [{ role: "user", content: `Explain each suggestion.\n\n${factsJson}` }],
+    messages: [{ role: "user", content: `Explain each suggestion. ${languageLine(locale)} Write every line in that language.\n\n${factsJson}` }],
   })) as Anthropic.Beta.BetaMessage;
   logUsage("planner-explain", response);
   if (response.stop_reason !== "end_turn") return {};

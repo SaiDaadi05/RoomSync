@@ -38,5 +38,5 @@ export function Part({ title, children }: { title: string; children: ReactNode }
 }
 
 export function Bullets({ items }: { items: ReactNode[] }) {
-  return <ul className="list-disc space-y-1.5 pl-5">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
+  return <ul className="list-disc space-y-1.5 ps-5">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
 }

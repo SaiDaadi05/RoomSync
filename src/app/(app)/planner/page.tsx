@@ -103,7 +103,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
               <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden>
                 <div className="h-full rounded-full bg-brand-500" style={{ width: `${(w.weekMinutes / maxMin) * 100}%` }} />
               </div>
-              <span className="w-28 text-right text-xs tabular-nums text-muted">{w.weekMinutes} min · {w.weekCount} tasks</span>
+              <span className="w-28 text-end text-xs tabular-nums text-muted">{w.weekMinutes} min · {w.weekCount} tasks</span>
             </div>
           ))}
           <p className="text-xs text-muted">Effort is estimated minutes, not just task count. Last 14 days completed: {workload.map((w) => `${w.name.split(" ")[0]} ${w.recentMinutes} min`).join(", ")}.</p>
@@ -266,10 +266,10 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted">
+              <tr className="text-start text-xs text-muted">
                 <th className="pb-2 font-medium">Roommate</th>
-                {history.map((w) => <th key={w.start.toISOString()} className="pb-2 text-right font-medium">{DateTime.fromJSDate(w.start).setZone(tz).toFormat("MMM d")}</th>)}
-                <th className="pb-2 text-right font-medium">Total</th>
+                {history.map((w) => <th key={w.start.toISOString()} className="pb-2 text-end font-medium">{DateTime.fromJSDate(w.start).setZone(tz).toFormat("MMM d")}</th>)}
+                <th className="pb-2 text-end font-medium">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -278,8 +278,8 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
                 return (
                   <tr key={m.id} className="border-t border-slate-100">
                     <td className="py-1.5">{m.name.split(" ")[0]}</td>
-                    {row.map((v, i) => <td key={i} className="py-1.5 text-right tabular-nums">{v}</td>)}
-                    <td className="py-1.5 text-right font-semibold tabular-nums">{row.reduce((a, b) => a + b, 0)}</td>
+                    {row.map((v, i) => <td key={i} className="py-1.5 text-end tabular-nums">{v}</td>)}
+                    <td className="py-1.5 text-end font-semibold tabular-nums">{row.reduce((a, b) => a + b, 0)}</td>
                   </tr>
                 );
               })}

@@ -93,7 +93,7 @@ export function Story() {
 
         {/* The story. Each chapter is tall so there's room to scroll through its animation. */}
         <ol className="relative md:order-1">
-          <span className="absolute left-0 top-0 hidden h-full w-px bg-slate-200 md:block" aria-hidden>
+          <span className="absolute start-0 top-0 hidden h-full w-px bg-slate-200 md:block" aria-hidden>
             <span className="block w-px bg-ink" style={{ height: `${overall * 100}%` }} />
           </span>
           {CHAPTERS.map((c, i) => (

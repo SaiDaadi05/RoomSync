@@ -99,8 +99,8 @@ export function ExpenseForm({ members, currentUserId, today, initial, prefill, a
         <div>
           <label className="label" htmlFor="amount">Total</label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
-            <input id="amount" name="amount" inputMode="decimal" required placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="input pl-7" />
+            <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+            <input id="amount" name="amount" inputMode="decimal" required placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="input ps-7" />
           </div>
           {amount && total === null && <p className="mt-1 text-xs text-red-700">Use a number like 12.34</p>}
         </div>
@@ -143,7 +143,7 @@ export function ExpenseForm({ members, currentUserId, today, initial, prefill, a
                   <input name={`item_name_${i}`} placeholder={i === 0 ? "e.g. Wine" : "Item"} aria-label={`Item ${i + 1} name`} maxLength={80}
                     value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} className="input flex-1 py-2" />
                   <input name={`item_amt_${i}`} inputMode="decimal" placeholder="0.00" aria-label={`Item ${i + 1} amount`}
-                    value={it.amount} onChange={(e) => setItem(i, { amount: e.target.value })} className="input w-24 py-2 text-right" />
+                    value={it.amount} onChange={(e) => setItem(i, { amount: e.target.value })} className="input w-24 py-2 text-end" />
                   {items.length > 1 && (
                     <button type="button" onClick={() => setItems((prev) => prev.filter((_, k) => k !== i))} aria-label={`Remove item ${i + 1}`} className="btn-ghost min-h-9 px-2 text-slate-500">✕</button>
                   )}
@@ -183,21 +183,21 @@ export function ExpenseForm({ members, currentUserId, today, initial, prefill, a
                   </label>
                   {method === "CUSTOM" && (
                     <input name={`amt_${m.id}`} inputMode="decimal" placeholder="0.00" disabled={!on} aria-label={`${m.name}'s share`}
-                      value={custom[m.id] ?? ""} onChange={(e) => setCustom({ ...custom, [m.id]: e.target.value })} className="input w-24 py-2 text-right" />
+                      value={custom[m.id] ?? ""} onChange={(e) => setCustom({ ...custom, [m.id]: e.target.value })} className="input w-24 py-2 text-end" />
                   )}
                   {method === "SHARES" && (
                     <input name={`w_${m.id}`} inputMode="numeric" placeholder="1" disabled={!on} aria-label={`${m.name}'s shares`}
-                      value={shares[m.id] ?? "1"} onChange={(e) => setShares({ ...shares, [m.id]: e.target.value })} className="input w-14 py-2 text-right" />
+                      value={shares[m.id] ?? "1"} onChange={(e) => setShares({ ...shares, [m.id]: e.target.value })} className="input w-14 py-2 text-end" />
                   )}
                   {method === "PERCENT" && (
                     <div className="relative">
                       <input name={`pct_${m.id}`} inputMode="decimal" placeholder="0" disabled={!on} aria-label={`${m.name}'s percent`}
-                        value={pcts[m.id] ?? ""} onChange={(e) => setPcts({ ...pcts, [m.id]: e.target.value })} className="input w-20 py-2 pr-6 text-right" />
-                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-sm text-slate-500">%</span>
+                        value={pcts[m.id] ?? ""} onChange={(e) => setPcts({ ...pcts, [m.id]: e.target.value })} className="input w-20 py-2 pe-6 text-end" />
+                      <span className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-sm text-slate-500">%</span>
                     </div>
                   )}
                   {method !== "CUSTOM" && (
-                    <span className="w-20 text-right text-sm tabular-nums text-muted">{on && preview?.per[m.id] !== undefined ? fmt(preview.per[m.id]) : "—"}</span>
+                    <span className="w-20 text-end text-sm tabular-nums text-muted">{on && preview?.per[m.id] !== undefined ? fmt(preview.per[m.id]) : "—"}</span>
                   )}
                 </li>
               );

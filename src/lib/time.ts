@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import type { T } from "./i18n/translate";
 
 export const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
@@ -31,9 +32,19 @@ export function hhmmToMinutes(s: string): number {
   return v;
 }
 
-export function formatDue(d: Date, tz: string): string {
+/** Due-time label. Pass `i18n` to get it in another language; without it, English. */
+export function formatDue(d: Date, tz: string, i18n?: { t: T; locale: string }): string {
   const dt = DateTime.fromJSDate(d).setZone(tz);
   const now = DateTime.now().setZone(tz);
+  if (i18n && i18n.locale !== "en") {
+    const l = dt.setLocale(i18n.locale);
+    const time = l.toLocaleString(DateTime.TIME_SIMPLE);
+    if (dt.hasSame(now, "day")) return i18n.t("time.today", { time });
+    if (dt.hasSame(now.plus({ days: 1 }), "day")) return i18n.t("time.tomorrow", { time });
+    if (dt.hasSame(now.minus({ days: 1 }), "day")) return i18n.t("time.yesterday", { time });
+    if (Math.abs(dt.diff(now, "days").days) < 6) return l.toLocaleString({ weekday: "short", hour: "numeric", minute: "2-digit" });
+    return l.toLocaleString({ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
   const time = dt.toFormat("h:mm a");
   if (dt.hasSame(now, "day")) return `Today ${time}`;
   if (dt.hasSame(now.plus({ days: 1 }), "day")) return `Tomorrow ${time}`;

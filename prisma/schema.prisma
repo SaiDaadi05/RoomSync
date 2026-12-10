@@ -43,6 +43,7 @@ model User {
   pushSubscriptions   PushSubscription[]
   passwordResets      PasswordReset[]
   notifications       Notification[]
+  feedback            Feedback[]
 }
 
 model Session {
@@ -608,4 +609,23 @@ model LoginFailure {
   createdAt DateTime @default(now())
 
   @@index([email, createdAt])
+}
+
+// ---------- Feedback ----------
+
+// "Send feedback" messages from inside the app. The person's name and email are only
+// shown to the team when they tick "you can reply to me".
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  kind      String // bug | idea | confusing | translation | other
+  message   String
+  page      String?
+  locale    String
+  canReply  Boolean  @default(false)
+  status    String   @default("new") // new | planned | done | wont_do
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
