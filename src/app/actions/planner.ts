@@ -8,6 +8,7 @@ import { acceptSchedule, addAvailability, cancelSwap, deleteAvailability, reques
 import { revokeGoogle } from "@/server/calendar/google";
 import { deleteFeed, resetFeed } from "@/server/calendar/feed";
 import { cancelHandoff, createHandoff, respondHandoff } from "@/server/handoffs";
+import { addClass, deleteClass } from "@/server/classes";
 import { hhmmToMinutes, localToUtc } from "@/lib/time";
 import { prisma } from "@/server/db";
 import { invalid } from "@/server/errors";
@@ -172,4 +173,28 @@ export async function deleteCalendarFeedAction() {
   await deleteFeed(user.id, household.id);
   revalidatePath("/household");
   redirect("/household?feed=off#calendars");
+}
+
+export async function addClassAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const { user, household } = await requireHousehold();
+    const n = await addClass(user.id, household.id, {
+      label: fd.get("label"),
+      weekdays: fd.getAll("weekday").map(Number),
+      startMin: hhmmToMinutes(String(fd.get("start"))),
+      endMin: hhmmToMinutes(String(fd.get("end"))),
+    });
+    revalidatePath("/planner", "layout");
+    revalidatePath("/home");
+    return { ok: true, message: n === 1 ? "Class added" : `Class added on ${n} days` };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function deleteClassAction(fd: FormData) {
+  const user = await requireUser();
+  for (const id of fd.getAll("id")) await deleteClass(user.id, String(id));
+  revalidatePath("/planner", "layout");
+  revalidatePath("/home");
 }

@@ -43,6 +43,7 @@ model User {
   pushSubscriptions   PushSubscription[]
   passwordResets      PasswordReset[]
   notifications       Notification[]
+  classBlocks         ClassBlock[]
 }
 
 model Session {
@@ -96,6 +97,7 @@ model Household {
   assistantActions AssistantAction[]
   recurringBills   RecurringBill[]
   calendarFeeds    CalendarFeed[]
+  classBlocks      ClassBlock[]
 }
 
 model Membership {
@@ -301,6 +303,23 @@ model AvailabilityWindow {
   endMin   Int
 
   @@index([userId])
+}
+
+// A weekly class (or any regular time out of the room), in the household's timezone.
+// Roommates see each other's so they can tell when the room is free; the planner treats it as busy.
+model ClassBlock {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label       String
+  weekday     Int // 1=Mon..7=Sun
+  startMin    Int
+  endMin      Int
+  createdAt   DateTime  @default(now())
+
+  @@index([householdId])
 }
 
 enum CalendarProvider {

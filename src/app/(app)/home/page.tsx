@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { listClasses } from "@/server/classes";
+import { fmtSpan, roomToYourself } from "@/lib/room-times";
 import { DateTime } from "luxon";
 import { requireHousehold } from "@/server/session";
 import { listOccurrences } from "@/server/tasks";
@@ -31,6 +33,11 @@ export default async function HomePage() {
     listOccurrences(user.id, household.id, { status: "DONE", from: now.minus({ days: 14 }).toJSDate(), take: 30 }),
     listSwapRequests(user.id, household.id),
   ]);
+  // Dorm rooms: when you have the room to yourself today, once everyone has added their classes.
+  const classes = household.kind === "DORM" ? await listClasses(user.id, household.id) : [];
+  const roomFree = members.length > 1 && members.every((m) => classes.some((c) => c.userId === m.id))
+    ? roomToYourself(classes, members.map((m) => m.id), user.id, now.weekday).filter((s) => s.endMin > now.hour * 60 + now.minute)
+    : [];
   const nowJs = now.toJSDate();
   const endToday = now.endOf("day").toJSDate();
   const in3 = now.plus({ days: 3 }).endOf("day").toJSDate();
@@ -97,6 +104,10 @@ export default async function HomePage() {
           return away.length > 0 && <p className="mt-1 text-sm text-muted">{away.map((m) => `${firstName(m.name)} is away until ${DateTime.fromISO(m.awayUntil!).toFormat("ccc LLL d")}`).join(" · ")}.</p>;
         })()}
       </div>
+
+      {roomFree.length > 0 && (
+        <p className="-mt-4 mb-6 text-sm text-muted">Room to yourself today: <Link href="/planner/classes" className="font-medium text-ink underline underline-offset-4">{roomFree.map(fmtSpan).join(", ")}</Link></p>
+      )}
 
       <InstallPrompt />
 

@@ -23,6 +23,7 @@ import { CalendarFeedRow } from "@/components/calendar-feed";
 import { PushToggle } from "@/components/push-toggle";
 import { countPushDevices, pushConfigured, vapidPublicKey } from "@/server/push";
 import { getFeed } from "@/server/calendar/feed";
+import { DORM_AGREEMENT_TEMPLATE } from "@/lib/agreement";
 
 export const metadata = { title: "Household & settings" };
 
@@ -40,6 +41,7 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
     countPushDevices(user.id),
   ]);
   const released = Number(sp.released ?? 0);
+  const dorm = household.kind === "DORM";
   const myHandles = handleMap.get(user.id) ?? { venmoHandle: null, paypalHandle: null, cashtag: null };
   const appUrl = process.env.APP_URL ?? "http://localhost:3000";
   const google = connections.find((c) => c.provider === "GOOGLE");
@@ -146,14 +148,14 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
           </div>
             </div>
           </Fold>
-          <Fold id="rules" title="House rules and quiet hours" summary={[household.rules ? "Rules written" : "No rules yet", quiet].join(" · ")}>
+          <Fold id="rules" title={dorm ? "Roommate agreement and quiet hours" : "House rules and quiet hours"} summary={[household.rules ? (dorm ? "Agreement written" : "Rules written") : (dorm ? "No agreement yet" : "No rules yet"), quiet].join(" · ")}>
           {role === "OWNER" ? (
-            <HouseRulesForm rules={household.rules ?? ""}
+            <HouseRulesForm rules={household.rules ?? ""} template={dorm ? DORM_AGREEMENT_TEMPLATE : undefined}
               quietStart={household.quietStartMin != null ? minutesToHHMM(household.quietStartMin) : ""}
               quietEnd={household.quietEndMin != null ? minutesToHHMM(household.quietEndMin) : ""} />
           ) : (
             <div className="space-y-3 text-sm">
-              {household.rules ? <p className="whitespace-pre-line">{household.rules}</p> : <p className="text-muted">No house rules yet. The owner can add some.</p>}
+              {household.rules ? <p className="whitespace-pre-line">{household.rules}</p> : <p className="text-muted">{dorm ? "No roommate agreement yet. The owner can start one from a template." : "No house rules yet. The owner can add some."}</p>}
               <p className="text-muted">{household.quietStartMin != null && household.quietEndMin != null ? `Quiet hours: ${minutesToHHMM(household.quietStartMin!)} to ${minutesToHHMM(household.quietEndMin!)}. The planner won't suggest chores then.` : "No quiet hours set."}</p>
             </div>
           )}

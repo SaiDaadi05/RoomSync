@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "./forms";
 import { TimezoneSelect } from "./timezone-input";
 import { changePasswordAction, updatePreferencesAction } from "@/app/actions/auth";
@@ -173,13 +174,24 @@ export function PayHandlesForm({ handles }: { handles: { venmoHandle: string | n
   );
 }
 
-export function HouseRulesForm({ rules, quietStart, quietEnd }: { rules: string; quietStart: string; quietEnd: string }) {
+export function HouseRulesForm({ rules, quietStart, quietEnd, template }: { rules: string; quietStart: string; quietEnd: string; template?: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [hasText, setHasText] = useState(rules.trim().length > 0);
+  const title = template ? "Roommate agreement" : "House rules";
   return (
     <ActionForm action={updateHouseRulesAction} className="space-y-4">
       <div>
-        <label className="label" htmlFor="rules-text">House rules</label>
-        <textarea id="rules-text" name="rules" rows={5} maxLength={2000} defaultValue={rules} className="input"
+        <label className="label" htmlFor="rules-text">{title}</label>
+        <textarea id="rules-text" ref={ref} name="rules" rows={template ? 8 : 5} maxLength={2000} defaultValue={rules} className="input"
+          onChange={(e) => setHasText(e.target.value.trim().length > 0)}
           placeholder={"e.g.\nDishes done the same night\nGuests staying over: give a day's notice\nLabel your food in the fridge"} />
+        {template && !hasText && (
+          <button type="button" className="mt-2 text-sm font-semibold text-brand-700 underline underline-offset-4"
+            onClick={() => { if (ref.current) { ref.current.value = template; setHasText(true); ref.current.focus(); } }}>
+            Start from the roommate agreement template
+          </button>
+        )}
+        {template && <p className="mt-1 text-xs text-muted">Fill in the blanks together, then save. Everyone in the room can read it here.</p>}
       </div>
       <fieldset className="min-w-0">
         <legend className="label">Quiet hours</legend>
@@ -190,7 +202,7 @@ export function HouseRulesForm({ rules, quietStart, quietEnd }: { rules: string;
         </div>
         <p className="mt-1 text-xs text-muted">The planner never suggests chores during quiet hours. Clear both times to turn this off.</p>
       </fieldset>
-      <SubmitButton className="btn-secondary">Save house rules</SubmitButton>
+      <SubmitButton className="btn-secondary">Save {title.toLowerCase()}</SubmitButton>
     </ActionForm>
   );
 }
