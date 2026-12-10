@@ -81,13 +81,14 @@ Everything below is merged to `main` and live at https://roomsync-brown.vercel.a
 - Notifications: in-app, web push (VAPID keys set on production; not yet tested on a real phone), weekly recap.
 - Demo: `/how-it-works` is a scroll-through story of one week (the main demo). "Open the demo house" creates a throwaway demo household; demo houses are deleted after 48 hours by the daily job.
 - Onboarding: first-run setup and an in-app tour.
+- AI (Claude, on when `ANTHROPIC_API_KEY` is set): the Home quick-add box takes plain words or a receipt photo and returns drafts the person confirms; the planner adds a one-line explanation per suggestion. Without the key, Home uses the rule-based quick add. Limits and data use: `/ai` and `docs/AI_LIMITATIONS_AND_ETHICS.md`; privacy: `/privacy` and `docs/PRIVACY.md`. Keep those pages in step with the docs.
 
 ### Not done yet / needs setup
 
 - Google Calendar is coded but untested against real Google (needs OAuth credentials).
 - Apple Calendar: not started; needs a product decision (iCloud CalDAV vs native iOS app).
 - Email (reminders, password reset): needs SMTP settings.
-- AI assistant: coded, hidden until `ANTHROPIC_API_KEY` is set.
+- AI features need `ANTHROPIC_API_KEY` on Vercel (and a monthly spend limit on that key in the Anthropic Console).
 - 15-minute reminder schedule needs GitHub repo secrets `APP_URL` and `CRON_SECRET` (the daily Vercel cron runs without them).
 
 ### In progress
