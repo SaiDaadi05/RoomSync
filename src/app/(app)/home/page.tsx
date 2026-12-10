@@ -10,6 +10,9 @@ import { formatCents } from "@/lib/money";
 import { isAwayOn } from "@/lib/away";
 import { CategoryIcon, TaskList } from "@/components/task-row";
 import { QuickAddTask } from "@/components/quick-add";
+import { AiQuickAdd } from "@/components/ai-quick-add";
+import { assistantConfigured } from "@/server/assistant/run";
+import { listPendingActions } from "@/server/assistant/actions";
 import { InstallPrompt } from "@/components/pwa";
 import { TourPrompt } from "@/components/tour/tour";
 import { Avatar, EmptyState, LinkButton, Section } from "@/components/ui";
@@ -23,6 +26,8 @@ export default async function HomePage() {
   const tz = household.timezone;
   const cur = household.currency;
   const now = DateTime.now().setZone(tz);
+  const aiOn = assistantConfigured();
+  const aiDrafts = aiOn ? await listPendingActions(user.id, household.id) : [];
   const [pending, members, { balances, suggestions }, { open }, recentDone, swaps] = await Promise.all([
     listOccurrences(user.id, household.id, { status: "PENDING", to: now.plus({ days: 7 }).endOf("day").toJSDate() }),
     activeMembers(household.id),
@@ -124,7 +129,11 @@ export default async function HomePage() {
 
       <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          <div className="mb-8"><QuickAddTask today={now.toISODate()!} tz={tz} currentUserId={user.id} members={members.map((m) => ({ id: m.id, name: m.name }))} /></div>
+          <div className="mb-8">
+            {aiOn
+              ? <AiQuickAdd today={now.toISODate()!} initialDrafts={aiDrafts.map((d) => ({ id: d.id, summary: d.summary }))} />
+              : <QuickAddTask today={now.toISODate()!} tz={tz} currentUserId={user.id} members={members.map((m) => ({ id: m.id, name: m.name }))} />}
+          </div>
 
           <TourPrompt />
 

@@ -1,3 +1,4 @@
+import { assistantConfigured } from "@/server/assistant/run";
 import Link from "next/link";
 import { DateTime } from "luxon";
 import { requireHousehold } from "@/server/session";
@@ -188,7 +189,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
                 </li>
               ))}
             </ul>
-            <ProposalsForm proposals={suggest.proposals.map((p) => toView(p))} cta="Accept ticked suggestions" />
+            <ProposalsForm proposals={suggest.proposals.map((p) => toView(p))} cta="Accept ticked suggestions" explainWeek={assistantConfigured() ? offset : undefined} />
           </>
         )}
       </Section>

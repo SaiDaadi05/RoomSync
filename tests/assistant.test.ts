@@ -6,6 +6,9 @@ import { TOOL_BY_NAME, loadContext } from "@/server/assistant/tools";
 import { addShoppingItem } from "@/server/shopping";
 import { computeBalances } from "@/server/expenses";
 import { prisma } from "@/server/db";
+import { explainWeekPlan } from "@/server/assistant/explain";
+import { createTask } from "@/server/tasks";
+import { DateTime } from "luxon";
 
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: unknown };
 
@@ -121,5 +124,96 @@ describe("assistant", () => {
     const r = await runAssistant(owner.id, household.id, "something", [], { client: fake.client });
     expect(r.reply).toMatch(/can't help/);
     expect(r.drafts).toHaveLength(0);
+  });
+
+  it("sends a receipt photo to the model and drafts one itemized expense that marks list items bought", async () => {
+    const { household, owner, members: [, mate] } = await makeHousehold(1);
+    const milk = await addShoppingItem(owner.id, household.id, { name: "Milk" });
+    const fake = fakeClient([
+      () => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "shopping_list", input: {} }] }),
+      () => ({
+        stop_reason: "tool_use",
+        content: [{
+          type: "tool_use", id: "t2", name: "expenses_draft_receipt", input: {
+            store: "Corner Market", date: "2031-02-01", total_cents: 1100, paid_by: owner.id, category: "groceries",
+            lines: [
+              { name: "Milk", amount_cents: 400, shared_by: [owner.id, mate.id], shopping_item_id: milk.id },
+              { name: "Shampoo", amount_cents: 600, shared_by: [mate.id], shopping_item_id: null },
+            ],
+          },
+        }],
+      }),
+      () => ({ stop_reason: "end_turn", content: [{ type: "text", text: "Drafted the receipt." }] }),
+    ]);
+    const r = await runAssistant(owner.id, household.id, "the shampoo is Sam's", [], { client: fake.client, image: { mediaType: "image/jpeg", base64: "aGVsbG8=" } });
+    // The photo went to the model as an image block alongside the note.
+    const first = JSON.stringify(fake.calls[0].messages);
+    expect(first).toContain('"type":"image"');
+    expect(first).toContain("aGVsbG8=");
+    expect(r.drafts).toHaveLength(1);
+    expect(r.drafts[0].summary).toContain("Tax and fees $1.00");
+    expect(r.drafts[0].summary).toContain("Marks bought on the list: Milk");
+    // Nothing saved, nothing marked, until confirm.
+    expect(await prisma.expense.count({ where: { householdId: household.id } })).toBe(0);
+    expect((await prisma.shoppingItem.findUniqueOrThrow({ where: { id: milk.id } })).status).not.toBe("PURCHASED");
+
+    await confirmAction(owner.id, r.drafts[0].id);
+    const e = await prisma.expense.findFirstOrThrow({ where: { householdId: household.id }, include: { splits: true } });
+    expect(e.splitMethod).toBe("ITEMIZED");
+    // Milk 2.00 each; shampoo 6.00 to mate; $1 tax shared 2:8 → owner 2.20, mate 8.80.
+    expect(e.splits.find((s) => s.userId === owner.id)?.amountCents).toBe(220);
+    expect(e.splits.find((s) => s.userId === mate.id)?.amountCents).toBe(880);
+    expect((await prisma.shoppingItem.findUniqueOrThrow({ where: { id: milk.id } })).status).toBe("PURCHASED");
+  });
+
+  it("rejects receipt drafts whose lines exceed the total or that use another household's list item", async () => {
+    const a = await makeHousehold(0);
+    const b = await makeHousehold(0);
+    const theirs = await addShoppingItem(b.owner.id, b.household.id, { name: "Eggs" });
+    const ctx = await loadContext(a.owner.id, a.household.id);
+    const base = { store: "Shop", date: "2031-02-01", paid_by: a.owner.id, category: "groceries" };
+    await expect(TOOL_BY_NAME.get("expenses_draft_receipt")!.run(ctx, { ...base, total_cents: 100, lines: [{ name: "Eggs", amount_cents: 500, shared_by: [a.owner.id], shopping_item_id: null }] })).rejects.toThrow(/more than the total/);
+    await expect(TOOL_BY_NAME.get("expenses_draft_receipt")!.run(ctx, { ...base, total_cents: 500, lines: [{ name: "Eggs", amount_cents: 500, shared_by: [a.owner.id], shopping_item_id: theirs.id }] })).rejects.toThrow(/not found/);
+  });
+
+  it("rejects a photo that isn't an image", async () => {
+    const { household, owner } = await makeHousehold(0);
+    const fake = fakeClient([]);
+    await expect(runAssistant(owner.id, household.id, "", [], { client: fake.client, image: { mediaType: "application/pdf" as never, base64: "aGVsbG8=" } })).rejects.toThrow(/JPEG, PNG or WebP/);
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("explains planner picks from the planner's facts and ignores ids it wasn't given", async () => {
+    const { household, owner, members: [, mate] } = await makeHousehold(1);
+    const day = DateTime.now().setZone("America/New_York").plus({ days: 1 }).toISODate()!;
+    await createTask(owner.id, household.id, { title: "Clean fridge", startsOn: day, dueTime: "21:00", estimatedMinutes: 30, assignmentMode: "FIXED", assigneeId: mate.id });
+    let sent = "";
+    const client = {
+      beta: {
+        messages: {
+          create: (async (req: { messages: { content: string }[]; output_config: unknown }) => {
+            sent = req.messages[0].content;
+            expect(JSON.stringify(req.output_config)).toContain("json_schema");
+            const facts = JSON.parse(sent.slice(sent.indexOf("{")));
+            const lines = facts.suggestions.map((s: { id: string; person: string }) => ({ id: s.id, line: `${s.person} has time before it's due.` }));
+            lines.push({ id: "someone-elses-id", line: "ignore me" });
+            return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ lines }) }] };
+          }) as never,
+        },
+      },
+    };
+    let out: Record<string, string> = {};
+    for (const week of [0, 1]) {
+      out = await explainWeekPlan(owner.id, household.id, week, { client });
+      if (Object.keys(out).length) break;
+    }
+    expect(sent).toContain("Clean fridge");
+    expect(sent).toContain("planner_reason");
+    expect(Object.values(out)).toHaveLength(1);
+    expect(Object.values(out)[0]).toMatch(/has time before it's due/);
+    expect(out["someone-elses-id"]).toBeUndefined();
+    // Not a member: no explanation.
+    const other = await makeHousehold(0);
+    await expect(explainWeekPlan(other.owner.id, household.id, 0, { client })).rejects.toThrow(/not a member/);
   });
 });

@@ -88,6 +88,10 @@ export default async function Landing() {
           <Link href="/signup" className="btn-peach px-6 text-base">Get started free</Link>
         </div>
       </section>
+      <footer className="mx-auto flex max-w-6xl flex-wrap gap-5 border-t border-slate-300 px-5 py-6 text-sm text-muted md:px-8">
+        <Link href="/ai" className="underline underline-offset-2">AI limitations and ethics</Link>
+        <Link href="/privacy" className="underline underline-offset-2">Privacy policy</Link>
+      </footer>
     </main>
   );
 }

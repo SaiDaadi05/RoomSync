@@ -9,6 +9,7 @@ import { listShopping } from "../shopping";
 import { listOccurrences } from "../tasks";
 import { workloadSummary, weekBounds } from "../planner";
 import { formatCents, splitEqually } from "@/lib/money";
+import { itemizedSplit } from "@/lib/split";
 import { todayIn } from "@/lib/time";
 
 /**
@@ -87,6 +88,22 @@ const taskDraftSchema = z.object({
   weekdays: z.array(z.number().int().min(1).max(7)).optional(),
 });
 const completeSchema = z.object({ occurrence_id: z.string().min(1) });
+
+// ---------------- Receipts ----------------
+
+const receiptDraftSchema = z.object({
+  store: z.string().trim().min(1).max(80),
+  date: z.string(),
+  total_cents: z.number().int().positive().max(100_000_000),
+  paid_by: z.string().min(1),
+  category: z.string().trim().max(40),
+  lines: z.array(z.object({
+    name: z.string().trim().min(1).max(100),
+    amount_cents: z.number().int().positive().max(100_000_000),
+    shared_by: z.array(z.string().min(1)).min(1),
+    shopping_item_id: z.string().nullable(),
+  })).min(1).max(100),
+});
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const r = schema.safeParse(input);
@@ -179,6 +196,65 @@ export const TOOLS: ToolDef[] = [
       await assertAllMembers(ctx.householdId, [d.from_user, d.to_user]);
       const payload = { fromUserId: d.from_user, toUserId: d.to_user, amountCents: d.amount_cents, date: todayIn(ctx.timezone), note: d.note || null };
       return saveDraft(ctx, "record_settlement", payload, `Record that ${nameOf(ctx, d.from_user)} paid ${nameOf(ctx, d.to_user)} back ${formatCents(d.amount_cents)} (bookkeeping only)`);
+    },
+  },
+
+  {
+    area: "expenses",
+    mode: "draft",
+    tool: {
+      name: "expenses_draft_receipt",
+      description: "Draft one itemized expense from a receipt photo. Does NOT save it: the user confirms first. " +
+        "List each line item with its price in integer cents and the member ids who share it. Set shopping_item_id to the id from shopping_list when a line is that list item, otherwise null; " +
+        "on confirm those list items are marked bought. total_cents is the receipt's grand total; whatever the lines don't cover (tax, fees, discounts excluded) is shared in proportion to each person's items.",
+      input_schema: obj({
+        store: { type: "string", description: "Store name as printed, e.g. 'Trader Joe's'." },
+        date: { type: "string", description: "YYYY-MM-DD from the receipt, or today if it isn't readable." },
+        total_cents: { type: "integer", description: "Grand total paid, in cents." },
+        paid_by: { type: "string", description: "Member id of who paid (the user unless they say otherwise)." },
+        category: { type: "string", enum: [...EXPENSE_CATEGORIES] },
+        lines: {
+          type: "array",
+          items: obj({
+            name: { type: "string", description: "Item name in plain words, e.g. 'Oat milk' not 'OATMLK HALF GAL'." },
+            amount_cents: { type: "integer", description: "Line price after any per-item discount, in cents." },
+            shared_by: { type: "array", items: { type: "string" }, description: "Member ids sharing this item." },
+            shopping_item_id: { type: ["string", "null"], description: "Matching shopping-list item id, or null." },
+          }, ["name", "amount_cents", "shared_by", "shopping_item_id"]),
+        },
+      }, ["store", "date", "total_cents", "paid_by", "category", "lines"]),
+      strict: true,
+    },
+    run: async (ctx, input) => {
+      const d = parse(receiptDraftSchema, input);
+      const people = [...new Set(d.lines.flatMap((l) => l.shared_by))];
+      await assertAllMembers(ctx.householdId, [d.paid_by, ...people]);
+      const linesTotal = d.lines.reduce((s, l) => s + l.amount_cents, 0);
+      if (linesTotal > d.total_cents) {
+        throw invalid(`The lines add up to ${formatCents(linesTotal)}, more than the total of ${formatCents(d.total_cents)}. Re-read the prices, or leave out a line you can't read.`);
+      }
+      const listIds = [...new Set(d.lines.map((l) => l.shopping_item_id).filter((x): x is string => Boolean(x)))];
+      const listItems = listIds.length
+        ? await prisma.shoppingItem.findMany({ where: { id: { in: listIds }, householdId: ctx.householdId, status: { not: "PURCHASED" }, expenseId: null } })
+        : [];
+      if (listItems.length !== listIds.length) throw notFound("Some of those shopping-list items (use ids from shopping_list, or null)");
+      const date = dateOk(d.date) ? d.date : todayIn(ctx.timezone);
+      const category = (EXPENSE_CATEGORIES as readonly string[]).includes(d.category) ? d.category : "groceries";
+      const items = d.lines.map((l) => ({ name: l.name, amountCents: l.amount_cents, userIds: [...new Set(l.shared_by)] }));
+      const payload = {
+        payerId: d.paid_by, amountCents: d.total_cents, date, description: d.store.slice(0, 140), category,
+        splitMethod: "ITEMIZED", items, shoppingItemIds: listIds,
+      };
+      const shares = itemizedSplit(d.total_cents, items);
+      const extra = d.total_cents - linesTotal;
+      const summary = [
+        `Add receipt from ${d.store}, ${formatCents(d.total_cents)} on ${date}, paid by ${nameOf(ctx, d.paid_by)}.`,
+        ...d.lines.map((l) => `• ${l.name} ${formatCents(l.amount_cents)}: ${l.shared_by.length === ctx.members.length && ctx.members.length > 1 ? "everyone" : l.shared_by.map((id) => nameOf(ctx, id)).join(", ")}${l.shopping_item_id ? " (on the list)" : ""}`),
+        ...(extra > 0 ? [`• Tax and fees ${formatCents(extra)}: shared in proportion`] : []),
+        `Split: ${[...shares.entries()].map(([id, c]) => `${nameOf(ctx, id)} ${formatCents(c)}`).join(", ")}`,
+        ...(listItems.length ? [`Marks bought on the list: ${listItems.map((i) => i.name).join(", ")}`] : []),
+      ].join("\n");
+      return saveDraft(ctx, "add_expense", payload, summary);
     },
   },
 
