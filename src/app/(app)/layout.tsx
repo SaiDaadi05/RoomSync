@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { user, household, households } = await requireHousehold();
   const unread = await unreadCount(user.id);
   return (
-    <TourProvider autoStart={household.isDemo}>
+    <TourProvider autoStart={household.isDemo} money={household.moneyEnabled}>
     <div className="min-h-dvh pb-24 md:pb-10">
       {household.isDemo && <DemoBanner />}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
@@ -25,8 +25,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/household" className="min-w-0 truncate font-semibold">{household.name}</Link>
           )}
           <div className="ml-auto flex items-center gap-1">
-            <TopNav />
-            <PlannerShortcut />
+            <TopNav money={household.moneyEnabled} />
+            <PlannerShortcut money={household.moneyEnabled} />
             {assistantConfigured() && (
               <Link href="/assistant" className="rounded-full p-2 text-ink hover:bg-slate-100" aria-label="Ask the assistant">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" strokeLinejoin="round" /></svg>
@@ -44,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       {/* Pages are a comfortable reading width; a page can opt into the full width with data-wide (Home does). */}
       <main className="mx-auto max-w-3xl px-4 py-6 has-[[data-wide]]:max-w-6xl md:px-6">{children}</main>
-      <BottomNav />
+      <BottomNav money={household.moneyEnabled} />
     </div>
     </TourProvider>
   );

@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { expandWeekly } from "@/lib/room-times";
 import { z } from "zod";
 import { prisma } from "./db";
 import { activeMembers, assertAllMembers, requireMember } from "./access";
@@ -75,12 +76,13 @@ async function loadPeople(householdId: string, from: Date, to: Date) {
   const householdTz = (await prisma.household.findUniqueOrThrow({ where: { id: householdId }, select: { timezone: true } })).timezone;
   const ids = members.map((m) => m.id);
   const recentFrom = new Date(Date.now() - RECENT_DAYS * 86400_000);
-  const [windows, scheduled, recent, connections] = await Promise.all([
+  const [windows, scheduled, recent, connections, classes] = await Promise.all([
     prisma.availabilityWindow.findMany({ where: { userId: { in: ids } } }),
     // Planned tasks across ALL households count as busy (people can live in more than one).
     prisma.taskOccurrence.findMany({ where: { assigneeId: { in: ids }, status: "PENDING", scheduledStart: { lt: to }, scheduledEnd: { gt: from } } }),
     prisma.taskOccurrence.findMany({ where: { householdId, status: "DONE", completedAt: { gte: recentFrom } }, include: { definition: { select: { estimatedMinutes: true } } } }),
     googleConfigured() ? prisma.calendarConnection.findMany({ where: { userId: { in: ids }, provider: "GOOGLE", status: "ACTIVE" } }) : Promise.resolve([]),
+    prisma.classBlock.findMany({ where: { householdId, userId: { in: ids } } }),
   ]);
   const notes: BusyNote[] = [];
   const people: PersonInput[] = [];
@@ -90,6 +92,8 @@ async function loadPeople(householdId: string, from: Date, to: Date) {
       // Away: no free time at all for those household-local days.
       busy.push({ start: DateTime.fromISO(m.awayFrom, { zone: householdTz }).startOf("day").toMillis(), end: DateTime.fromISO(m.awayUntil, { zone: householdTz }).endOf("day").toMillis() });
     }
+    // Classes are busy time (household timezone).
+    busy.push(...expandWeekly(classes.filter((c) => c.userId === m.id), from.getTime(), to.getTime(), householdTz));
     const conn = connections.find((c) => c.userId === m.id);
     const myWindows = windows.filter((w) => w.userId === m.id);
     if (conn) {

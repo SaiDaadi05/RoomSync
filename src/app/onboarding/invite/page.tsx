@@ -20,9 +20,9 @@ export default async function OnboardingInvite() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-10">
-      <OnboardingSteps current={2} />
+      <OnboardingSteps current={2} dorm={!household.moneyEnabled} />
       <h1 className="mb-1 text-2xl font-bold">Invite your roommates</h1>
-      <p className="mb-6 text-sm text-muted">Chores, costs and the shopping list are shared with everyone who joins {household.name}. Each link works once and lasts 7 days.</p>
+      <p className="mb-6 text-sm text-muted">{household.moneyEnabled ? "Chores, costs and the shopping list are" : "Chores and the shopping list are"} shared with everyone who joins {household.name}. Each link works once and lasts 7 days.</p>
 
       {others.length > 0 && (
         <p className="mb-4 text-sm"><b>Already here:</b> {others.map((m) => m.name).join(", ")}</p>

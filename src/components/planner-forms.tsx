@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionForm, SubmitButton } from "./forms";
-import { acceptProposalsAction, planManuallyAction, swapAction, syncToGoogleAction, addAvailabilityAction, respondSwapAction, createHandoffAction, respondHandoffAction } from "@/app/actions/planner";
+import { acceptProposalsAction, planManuallyAction, swapAction, syncToGoogleAction, addAvailabilityAction, addClassAction, respondSwapAction, createHandoffAction, respondHandoffAction } from "@/app/actions/planner";
 
 export type ProposalView = { occurrenceId: string; title: string; who: string; when: string; reason: string; ok: boolean; payload: string };
 
@@ -88,6 +88,31 @@ export function AvailabilityForm() {
         <input type="time" name="end" defaultValue="21:00" required className="input" aria-label="To" />
       </div>
       <SubmitButton className="btn-primary w-full">Add free time</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function ClassForm() {
+  return (
+    <ActionForm action={addClassAction} className="space-y-3" resetOnSuccess>
+      <div>
+        <label className="label" htmlFor="class-label">Class</label>
+        <input id="class-label" name="label" required maxLength={60} placeholder="e.g. CHEM 110 or Work shift" className="input" />
+      </div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Days">
+        {DAYS.map((d, i) => (
+          <label key={d} className="cursor-pointer">
+            <input type="checkbox" name="weekday" value={i + 1} className="peer sr-only" />
+            <span className="chip border border-slate-300 bg-white px-3 py-1.5 text-sm peer-checked:border-brand-500 peer-checked:bg-brand-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">{d}</span>
+          </label>
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <input type="time" name="start" defaultValue="10:10" required className="input" aria-label="Starts" />
+        <span className="text-muted">to</span>
+        <input type="time" name="end" defaultValue="11:00" required className="input" aria-label="Ends" />
+      </div>
+      <SubmitButton className="btn-primary w-full">Add class</SubmitButton>
     </ActionForm>
   );
 }

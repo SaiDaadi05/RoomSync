@@ -60,7 +60,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Planner" subtitle={`Week of ${label}`} action={<Link href="/planner/availability" className="btn-secondary">My free time</Link>} />
+      <PageHeader title="Planner" subtitle={`Week of ${label}`} action={<div className="flex gap-2"><Link href="/planner/classes" className="btn-secondary">Classes</Link><Link href="/planner/availability" className="btn-secondary">My free time</Link></div>} />
       <div className="mb-4 flex items-center justify-between">
         <Link href={`/planner?week=${offset - 1}`} className="btn-ghost min-h-9" aria-label="Previous week">← Prev</Link>
         {offset !== 0 && <Link href="/planner" className="text-sm font-semibold text-brand-700">This week</Link>}

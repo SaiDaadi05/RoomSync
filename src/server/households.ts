@@ -13,11 +13,17 @@ const householdSchema = z.object({
   timezone: z.string().refine(isValidTimezone, "Unknown timezone"),
 });
 
+const kindSchema = z.enum(["APARTMENT", "DORM"]);
+
 export async function createHousehold(userId: string, input: unknown, opts: { isDemo?: boolean } = {}) {
   const data = householdSchema.parse(input);
+  const kind = kindSchema.catch("APARTMENT").parse((input as { kind?: unknown } | null)?.kind);
   return prisma.household.create({
     data: {
       ...data,
+      kind,
+      // Dorm roommates rarely share bills, so Money starts hidden; it can be turned on in settings.
+      moneyEnabled: kind !== "DORM",
       isDemo: opts.isDemo ?? false,
       memberships: { create: { userId, role: "OWNER" } },
     },
@@ -28,6 +34,18 @@ export async function updateHousehold(userId: string, householdId: string, input
   await requireOwner(userId, householdId);
   const data = householdSchema.parse(input);
   return prisma.household.update({ where: { id: householdId }, data });
+}
+
+const modeSchema = z.object({ kind: kindSchema, moneyEnabled: z.boolean() });
+
+/**
+ * Dorm or apartment, and whether Money shows up. Only changes what the app shows and suggests:
+ * no chores, costs or balances are deleted, so switching back restores everything.
+ */
+export async function updateHouseholdMode(userId: string, householdId: string, input: unknown) {
+  await requireOwner(userId, householdId);
+  const data = modeSchema.parse(input);
+  return prisma.household.update({ where: { id: householdId }, data, select: { kind: true, moneyEnabled: true } });
 }
 
 export async function listMyHouseholds(userId: string) {

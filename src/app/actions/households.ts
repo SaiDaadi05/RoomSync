@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { DateTime } from "luxon";
 import { hhmmToMinutes } from "@/lib/time";
 import {
-  acceptInvitation, createHousehold, createInvitation, leaveHousehold, revokeInvitation, updateHousehold, updateHouseRules,
+  acceptInvitation, createHousehold, createInvitation, leaveHousehold, revokeInvitation, updateHousehold, updateHouseholdMode, updateHouseRules,
 } from "@/server/households";
 import { createTask } from "@/server/tasks";
 import { removeMember, setMemberRole } from "@/server/members";
@@ -13,13 +13,15 @@ import { recordMoveOut } from "@/server/moveout";
 import { clearAway, setAway } from "@/server/away";
 import { requireHousehold, requireUser, setCurrentHousehold } from "@/server/session";
 import { toActionError, type ActionState } from "@/server/action";
-import { STARTER_CHORES } from "@/lib/starter-chores";
+import { starterChores } from "@/lib/starter-chores";
+import { addMoveOutChecklist, updateLease } from "@/server/lease";
+import { ONBOARDING_DONE } from "@/components/onboarding-steps";
 
 export async function createHouseholdAction(_: ActionState, fd: FormData): Promise<ActionState> {
   let id: string;
   try {
     const user = await requireUser();
-    const h = await createHousehold(user.id, { name: fd.get("name"), timezone: fd.get("timezone") || user.timezone }, { isDemo: user.isDemo });
+    const h = await createHousehold(user.id, { name: fd.get("name"), timezone: fd.get("timezone") || user.timezone, kind: fd.get("kind") }, { isDemo: user.isDemo });
     id = h.id;
     await setCurrentHousehold(id);
   } catch (e) {
@@ -53,7 +55,7 @@ export async function addStarterChoresAction(fd: FormData) {
   const picked = fd.getAll("chore").map(String);
   const today = DateTime.now().setZone(household.timezone);
   for (const key of picked) {
-    const c = STARTER_CHORES.find((s) => s.key === key);
+    const c = starterChores(household.kind).find((s) => s.key === key);
     if (!c) continue;
     // Start on the next matching weekday so the first one isn't instantly overdue.
     await createTask(user.id, household.id, {
@@ -66,7 +68,8 @@ export async function addStarterChoresAction(fd: FormData) {
       dueTime: c.dueTime,
     });
   }
-  redirect("/onboarding/bills");
+  // Dorm rooms skip the bills step: Money starts hidden there.
+  redirect(household.moneyEnabled ? "/onboarding/bills" : ONBOARDING_DONE);
 }
 
 export async function createInviteAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -106,6 +109,17 @@ export async function updateHouseholdAction(_: ActionState, fd: FormData): Promi
     await updateHousehold(user.id, household.id, { name: fd.get("name"), timezone: fd.get("timezone") });
     revalidatePath("/", "layout");
     return { ok: true, message: "Household updated" };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function updateHouseholdModeAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const { user, household } = await requireHousehold();
+    await updateHouseholdMode(user.id, household.id, { kind: fd.get("kind"), moneyEnabled: fd.get("moneyEnabled") === "on" });
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Saved" };
   } catch (e) {
     return toActionError(e);
   }
@@ -189,4 +203,29 @@ export async function clearAwayAction() {
   await clearAway(user.id, household.id);
   revalidatePath("/", "layout");
   redirect("/household#away");
+}
+
+export async function updateLeaseAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const { user, household } = await requireHousehold();
+    await updateLease(user.id, household.id, {
+      leaseStart: String(fd.get("leaseStart") ?? ""), leaseEnd: String(fd.get("leaseEnd") ?? ""),
+      deposit: String(fd.get("deposit") ?? ""), deductions: String(fd.get("deductions") ?? ""),
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Lease saved" };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function addMoveOutChecklistAction(_: ActionState, _fd: FormData): Promise<ActionState> {
+  try {
+    const { user, household } = await requireHousehold();
+    const n = await addMoveOutChecklist(user.id, household.id);
+    revalidatePath("/", "layout");
+    return { ok: true, message: `Added ${n} move-out tasks to Chores, up for grabs` };
+  } catch (e) {
+    return toActionError(e);
+  }
 }

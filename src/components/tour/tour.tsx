@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { TOUR_STEPS, type TourTarget } from "./steps";
+import { TOUR_STEPS, type TourStep, type TourTarget } from "./steps";
 
 const STEP_KEY = "roomsync.tour.step"; // set while a tour is running, so it survives page changes
 const DONE_KEY = "roomsync.tour.done"; // set once someone finishes or skips it
@@ -40,7 +40,9 @@ type Box = { top: number; left: number; width: number; height: number };
  * Wraps the signed-in app. Starts the walkthrough when asked (a button, or
  * ?tour=1 in the URL), and on a demo household's first visit.
  */
-export function TourProvider({ autoStart = false, children }: { autoStart?: boolean; children: React.ReactNode }) {
+export function TourProvider({ autoStart = false, money = true, children }: { autoStart?: boolean; money?: boolean; children: React.ReactNode }) {
+  // With Money hidden (dorm rooms start that way), skip the Money stops.
+  const steps = useMemo(() => (money ? TOUR_STEPS : TOUR_STEPS.filter((t) => t.route !== "/expenses")), [money]);
   const [step, setStep] = useState<number | null>(null);
   const router = useRouter();
   const path = usePathname();
@@ -64,11 +66,11 @@ export function TourProvider({ autoStart = false, children }: { autoStart?: bool
       return;
     }
     const saved = Number(read(STEP_KEY));
-    if (read(STEP_KEY) !== null && Number.isInteger(saved) && saved >= 0 && saved < TOUR_STEPS.length) setStep(saved);
+    if (read(STEP_KEY) !== null && Number.isInteger(saved) && saved >= 0 && saved < steps.length) setStep(saved);
     else if (autoStart && !read(DONE_KEY)) go(0);
-  }, [autoStart, go]);
+  }, [autoStart, go, steps.length]);
 
-  const current = step === null ? null : TOUR_STEPS[step];
+  const current = step === null ? null : steps[step];
 
   // Each step lives on a page; take the person there.
   useEffect(() => {
@@ -82,8 +84,9 @@ export function TourProvider({ autoStart = false, children }: { autoStart?: bool
         <TourOverlay
           key={step}
           index={step}
+          steps={steps}
           onBack={() => go(Math.max(0, step - 1))}
-          onNext={() => (step + 1 >= TOUR_STEPS.length ? finish() : go(step + 1))}
+          onNext={() => (step + 1 >= steps.length ? finish() : go(step + 1))}
           onClose={finish}
         />
       )}
@@ -91,9 +94,9 @@ export function TourProvider({ autoStart = false, children }: { autoStart?: bool
   );
 }
 
-function TourOverlay({ index, onBack, onNext, onClose }: { index: number; onBack: () => void; onNext: () => void; onClose: () => void }) {
-  const s = TOUR_STEPS[index]!;
-  const last = index === TOUR_STEPS.length - 1;
+function TourOverlay({ index, steps, onBack, onNext, onClose }: { index: number; steps: TourStep[]; onBack: () => void; onNext: () => void; onClose: () => void }) {
+  const s = steps[index]!;
+  const last = index === steps.length - 1;
   const [box, setBox] = useState<Box | null>(null);
   const [searching, setSearching] = useState(!!s.target);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -176,13 +179,13 @@ function TourOverlay({ index, onBack, onNext, onClose }: { index: number; onBack
           }`}
         >
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-muted">Tour · {index + 1} of {TOUR_STEPS.length}</p>
+            <p className="text-xs font-medium text-muted">Tour · {index + 1} of {steps.length}</p>
             <button type="button" onClick={onClose} className="text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">
               Skip tour
             </button>
           </div>
           <div className="mb-3 h-1 overflow-hidden rounded-full bg-slate-200" aria-hidden>
-            <div className="h-full bg-ink transition-all motion-reduce:transition-none" style={{ width: `${((index + 1) / TOUR_STEPS.length) * 100}%` }} />
+            <div className="h-full bg-ink transition-all motion-reduce:transition-none" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
           </div>
           <h2 id="tour-title" ref={headingRef} tabIndex={-1} className="text-lg font-bold text-ink focus:outline-none">{s.title}</h2>
           <p id="tour-body" className="mt-1 text-[15px] leading-relaxed text-slate-700">{s.body}</p>

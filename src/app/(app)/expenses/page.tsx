@@ -36,6 +36,11 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Money" subtitle="Shared costs and who owes whom" action={<LinkButton href="/expenses/new">+ Add a cost</LinkButton>} />
+      {!household.moneyEnabled && (
+        <p role="status" className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Money is hidden for this {household.kind === "DORM" ? "room" : "household"}, but everything here still works. <Link href="/household#mode" className="font-semibold underline">Show it in the menu</Link>
+        </p>
+      )}
 
       <div className={`card mb-7 p-5 `}>
         <p className="text-sm text-muted">Your balance</p>

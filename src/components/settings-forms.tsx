@@ -1,9 +1,10 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "./forms";
 import { TimezoneSelect } from "./timezone-input";
 import { changePasswordAction, updatePreferencesAction } from "@/app/actions/auth";
-import { createInviteAction, leaveHouseholdAction, recordMoveOutAction, setAwayAction, clearAwayAction, updateHouseRulesAction, updateHouseholdAction } from "@/app/actions/households";
+import { createInviteAction, leaveHouseholdAction, recordMoveOutAction, setAwayAction, clearAwayAction, updateHouseRulesAction, updateHouseholdAction, updateHouseholdModeAction, updateLeaseAction, addMoveOutChecklistAction } from "@/app/actions/households";
 import { formatCents } from "@/lib/money";
 import { updatePayHandlesAction } from "@/app/actions/money";
 
@@ -57,6 +58,65 @@ export function HouseholdForm({ name, timezone, timezones, canEdit }: { name: st
         </div>
         {canEdit ? <SubmitButton className="btn-secondary">Save</SubmitButton> : <p className="text-xs text-muted">Only the owner can change these.</p>}
       </fieldset>
+    </ActionForm>
+  );
+}
+
+export function HouseholdModeForm({ kind, moneyEnabled, canEdit }: { kind: "APARTMENT" | "DORM"; moneyEnabled: boolean; canEdit: boolean }) {
+  return (
+    <ActionForm action={updateHouseholdModeAction} className="space-y-4">
+      <fieldset disabled={!canEdit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Dorm or apartment">
+          {([["APARTMENT", "Apartment or house"], ["DORM", "Dorm room"]] as const).map(([value, label]) => (
+            <label key={value} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+              <input type="radio" name="kind" value={value} defaultChecked={kind === value} className="h-4 w-4 accent-brand-600" />
+              {label}
+            </label>
+          ))}
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="moneyEnabled" defaultChecked={moneyEnabled} className="mt-0.5 h-4 w-4 accent-brand-600" />
+          <span>Show Money in the menu<span className="block text-xs text-muted">Turn it off if you don't split costs. Nothing is deleted.</span></span>
+        </label>
+        {canEdit ? <SubmitButton className="btn-secondary">Save</SubmitButton> : <p className="text-xs text-muted">Only the owner can change these.</p>}
+      </fieldset>
+    </ActionForm>
+  );
+}
+
+export function LeaseForm({ leaseStart, leaseEnd, deposit, deductions }: { leaseStart: string; leaseEnd: string; deposit: string; deductions: string }) {
+  return (
+    <ActionForm action={updateLeaseAction} className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="label" htmlFor="lease-start">Lease starts</label>
+          <input id="lease-start" type="date" name="leaseStart" defaultValue={leaseStart} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="lease-end">Lease ends</label>
+          <input id="lease-end" type="date" name="leaseEnd" defaultValue={leaseEnd} className="input" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="label" htmlFor="deposit">Security deposit</label>
+          <input id="deposit" name="deposit" inputMode="decimal" defaultValue={deposit} placeholder="2400.00" className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="deductions">Landlord kept</label>
+          <input id="deductions" name="deductions" inputMode="decimal" defaultValue={deductions} placeholder="0.00" className="input" />
+        </div>
+      </div>
+      <p className="text-xs text-muted">Fill in what the landlord kept after the inspection to see what each of you gets back. This is bookkeeping only: no money moves.</p>
+      <SubmitButton className="btn-secondary">Save lease</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function MoveOutChecklistButton() {
+  return (
+    <ActionForm action={addMoveOutChecklistAction}>
+      <SubmitButton className="btn-secondary w-full" pendingText="Adding…">Add the move-out checklist to Chores</SubmitButton>
     </ActionForm>
   );
 }
@@ -151,13 +211,24 @@ export function PayHandlesForm({ handles }: { handles: { venmoHandle: string | n
   );
 }
 
-export function HouseRulesForm({ rules, quietStart, quietEnd }: { rules: string; quietStart: string; quietEnd: string }) {
+export function HouseRulesForm({ rules, quietStart, quietEnd, template }: { rules: string; quietStart: string; quietEnd: string; template?: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [hasText, setHasText] = useState(rules.trim().length > 0);
+  const title = template ? "Roommate agreement" : "House rules";
   return (
     <ActionForm action={updateHouseRulesAction} className="space-y-4">
       <div>
-        <label className="label" htmlFor="rules-text">House rules</label>
-        <textarea id="rules-text" name="rules" rows={5} maxLength={2000} defaultValue={rules} className="input"
+        <label className="label" htmlFor="rules-text">{title}</label>
+        <textarea id="rules-text" ref={ref} name="rules" rows={template ? 8 : 5} maxLength={2000} defaultValue={rules} className="input"
+          onChange={(e) => setHasText(e.target.value.trim().length > 0)}
           placeholder={"e.g.\nDishes done the same night\nGuests staying over: give a day's notice\nLabel your food in the fridge"} />
+        {template && !hasText && (
+          <button type="button" className="mt-2 text-sm font-semibold text-brand-700 underline underline-offset-4"
+            onClick={() => { if (ref.current) { ref.current.value = template; setHasText(true); ref.current.focus(); } }}>
+            Start from the roommate agreement template
+          </button>
+        )}
+        {template && <p className="mt-1 text-xs text-muted">Fill in the blanks together, then save. Everyone in the room can read it here.</p>}
       </div>
       <fieldset className="min-w-0">
         <legend className="label">Quiet hours</legend>
@@ -168,7 +239,7 @@ export function HouseRulesForm({ rules, quietStart, quietEnd }: { rules: string;
         </div>
         <p className="mt-1 text-xs text-muted">The planner never suggests chores during quiet hours. Clear both times to turn this off.</p>
       </fieldset>
-      <SubmitButton className="btn-secondary">Save house rules</SubmitButton>
+      <SubmitButton className="btn-secondary">Save {title.toLowerCase()}</SubmitButton>
     </ActionForm>
   );
 }

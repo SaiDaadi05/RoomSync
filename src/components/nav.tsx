@@ -26,6 +26,14 @@ function Icon({ d, className = "h-6 w-6" }: { d: string; className?: string }) {
   );
 }
 
+const MONEY = "/expenses";
+const PLANNER = "/planner";
+
+/** Money can be turned off (dorm rooms start that way). Then Planner takes its spot in the bottom bar. */
+function itemsFor(money: boolean) {
+  return money ? ITEMS : ITEMS.filter((it) => it.href !== MONEY);
+}
+
 function NavLink({ it, active }: { it: (typeof ITEMS)[number]; active: boolean }) {
   return (
     <Link href={it.href} aria-current={active ? "page" : undefined}
@@ -39,7 +47,7 @@ function NavLink({ it, active }: { it: (typeof ITEMS)[number]; active: boolean }
 }
 
 /** The one obvious "add" button: chores, shopping items and expenses all start here. */
-function AddMenu({ placement }: { placement: "bottom" | "top" }) {
+function AddMenu({ placement, money }: { placement: "bottom" | "top"; money: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -68,7 +76,7 @@ function AddMenu({ placement }: { placement: "bottom" | "top" }) {
       {open && (
         <div role="menu" className={`absolute z-30 w-64 rounded-2xl border border-slate-300 bg-white p-2 shadow-[0_6px_20px_rgba(0,0,0,0.12)] ${placement === "bottom" ? "bottom-full left-1/2 mb-4 -translate-x-1/2" : "right-0 top-full mt-2"}`}>
           <p className="px-3 pb-1 pt-2 text-sm font-semibold">Add something</p>
-          {ADD_ITEMS.map((a) => (
+          {ADD_ITEMS.filter((a) => money || !a.href.startsWith(MONEY)).map((a) => (
             <Link key={a.href} href={a.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-100">
               <span className={`flex h-10 w-10 items-center justify-center rounded-full text-xl ${a.tone}`} aria-hidden>{a.emoji}</span>
               <span>
@@ -83,23 +91,26 @@ function AddMenu({ placement }: { placement: "bottom" | "top" }) {
   );
 }
 
-export function BottomNav() {
+export function BottomNav({ money = true }: { money?: boolean }) {
   const path = usePathname();
   const isActive = (href: string) => path.startsWith(href);
+  const planner = ITEMS.find((it) => it.href === PLANNER)!;
+  const right = money ? ITEMS.slice(3) : [ITEMS[3]!, planner];
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="mx-auto grid max-w-lg grid-cols-[1fr_1fr_auto_1fr_1fr] items-end px-1">
         {ITEMS.slice(0, 2).map((it) => <li key={it.href}><NavLink it={it} active={isActive(it.href)} /></li>)}
-        <li className="flex justify-center self-center px-2"><AddMenu placement="bottom" /></li>
-        {/* Planner lives in the header on mobile to keep the bar uncluttered; see TopNav. */}
-        {ITEMS.slice(3).map((it) => <li key={it.href}><NavLink it={it} active={isActive(it.href)} /></li>)}
+        <li className="flex justify-center self-center px-2"><AddMenu placement="bottom" money={money} /></li>
+        {/* With Money on, Planner lives in the header on mobile to keep the bar uncluttered; see PlannerShortcut. */}
+        {right.map((it) => <li key={it.href}><NavLink it={it} active={isActive(it.href)} /></li>)}
       </ul>
     </nav>
   );
 }
 
-export function PlannerShortcut() {
+export function PlannerShortcut({ money = true }: { money?: boolean }) {
   const path = usePathname();
+  if (!money) return null;
   const active = path.startsWith("/planner");
   return (
     <Link href="/planner" aria-label="Planner" aria-current={active ? "page" : undefined}
@@ -109,12 +120,12 @@ export function PlannerShortcut() {
   );
 }
 
-export function TopNav() {
+export function TopNav({ money = true }: { money?: boolean }) {
   const path = usePathname();
   return (
     <nav aria-label="Main" className="hidden items-center gap-2 md:flex">
       <ul className="flex gap-1">
-        {ITEMS.map((it) => {
+        {itemsFor(money).map((it) => {
           const active = path.startsWith(it.href);
           return (
             <li key={it.href}>
@@ -126,7 +137,7 @@ export function TopNav() {
           );
         })}
       </ul>
-      <AddMenu placement="top" />
+      <AddMenu placement="top" money={money} />
     </nav>
   );
 }
