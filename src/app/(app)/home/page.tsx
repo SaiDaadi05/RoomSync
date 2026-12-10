@@ -108,10 +108,17 @@ export default async function HomePage() {
       )}
 
       <div className="mb-8 grid grid-cols-3 gap-2.5 md:max-w-2xl md:gap-3">
+        {household.moneyEnabled ? (
         <Link href="/expenses" className="card block min-w-0 p-3 transition hover:shadow-[0_6px_16px_rgba(0,0,0,0.12)] md:p-4">
           <span className="block truncate text-[13px] text-muted">{moneyLabel}</span>
           <span className={`mt-0.5 block truncate text-lg font-bold md:text-xl ${firstPayment && firstPayment.fromUserId !== user.id ? "text-emerald-700" : ""}`}>{moneyValue}</span>
         </Link>
+        ) : (
+        <Link href="/tasks?view=open" className="card block min-w-0 p-3 transition hover:shadow-[0_6px_16px_rgba(0,0,0,0.12)] md:p-4">
+          <span className="block truncate text-[13px] text-muted">Up for grabs</span>
+          <span className="mt-0.5 block truncate text-lg font-bold md:text-xl">{upForGrabs.length === 0 ? "Nothing" : plural(upForGrabs.length, "chore")}</span>
+        </Link>
+        )}
         <Link href="/shopping" className="card block min-w-0 p-3 transition hover:shadow-[0_6px_16px_rgba(0,0,0,0.12)] md:p-4">
           <span className="block truncate text-[13px] text-muted">To buy</span>
           <span className="mt-0.5 block truncate text-lg font-bold md:text-xl">{open.length === 0 ? "Nothing" : plural(open.length, "item")}</span>
@@ -130,7 +137,7 @@ export default async function HomePage() {
 
           {members.length === 1 && (
             <div className="card mb-8 flex items-center gap-3 p-4">
-              <p className="flex-1 text-sm"><b>Home is better together.</b> Invite your roommates so chores and costs get shared fairly.</p>
+              <p className="flex-1 text-sm"><b>Home is better together.</b> Invite your roommates so {household.moneyEnabled ? "chores and costs get" : "chores get"} shared fairly.</p>
               <LinkButton href="/household#invite" variant="peach">Invite</LinkButton>
             </div>
           )}

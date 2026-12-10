@@ -10,6 +10,11 @@ import { OnboardingSteps } from "@/components/onboarding-steps";
 
 export const metadata = { title: "Get started" };
 
+const KINDS = [
+  { value: "APARTMENT", label: "Apartment or house", hint: "Chores across rooms, rent and groceries, lease dates" },
+  { value: "DORM", label: "Dorm room", hint: "A short chore list, a roommate agreement, no bills" },
+] as const;
+
 export default async function Onboarding({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const user = await requireUser();
   const households = await listMyHouseholds(user.id);
@@ -46,6 +51,21 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
             <label className="label" htmlFor="name">Household name</label>
             <input id="name" name="name" required maxLength={80} placeholder="Maple St. Apartment 4B" className="input" />
           </div>
+          <fieldset>
+            <legend className="label">Dorm or apartment?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {KINDS.map((k) => (
+                <label key={k.value} className="card flex cursor-pointer gap-2 p-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                  <input type="radio" name="kind" value={k.value} defaultChecked={k.value === "APARTMENT"} className="mt-1 h-4 w-4 accent-brand-600" />
+                  <span>
+                    <span className="block text-sm font-medium">{k.label}</span>
+                    <span className="block text-xs text-muted">{k.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-muted">This picks your starter chores and what shows up. You can change it later in settings.</p>
+          </fieldset>
           <div>
             <label className="label" htmlFor="timezone">Timezone</label>
             <TimezoneSelect name="timezone" defaultValue={user.timezone} options={COMMON_TIMEZONES} />

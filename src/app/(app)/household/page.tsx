@@ -12,7 +12,7 @@ import { CopyButton } from "@/components/copy-button";
 import { MemberActions } from "@/components/member-actions";
 import { openTaskCounts } from "@/server/members";
 import { moveOutPlan } from "@/server/moveout";
-import { AwayForm, ChangePasswordForm, HouseRulesForm, HouseholdForm, InviteForm, LeaveForm, PayHandlesForm, PreferencesForm } from "@/components/settings-forms";
+import { AwayForm, ChangePasswordForm, HouseRulesForm, HouseholdForm, HouseholdModeForm, InviteForm, LeaveForm, PayHandlesForm, PreferencesForm } from "@/components/settings-forms";
 import { getPayHandles } from "@/server/payments";
 import { StartTourButton } from "@/components/tour/tour";
 import { revokeInviteAction } from "@/app/actions/households";
@@ -165,6 +165,9 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
             user={{ name: user.name, timezone: user.timezone, preferredStart: minutesToHHMM(user.preferredStartMin), preferredEnd: minutesToHHMM(user.preferredEndMin), notifyInApp: user.notifyInApp, notifyEmail: user.notifyEmail }}
           />
           <div className="mt-4 border-t border-slate-200 pt-4"><PushToggle publicKey={pushConfigured() ? vapidPublicKey() : null} devices={pushDevices} /></div>
+          </Fold>
+          <Fold id="mode" title="Dorm or apartment" summary={`${household.kind === "DORM" ? "Dorm room" : "Apartment or house"} · Money ${household.moneyEnabled ? "shown" : "hidden"}`}>
+          <HouseholdModeForm kind={household.kind} moneyEnabled={household.moneyEnabled} canEdit={role === "OWNER"} />
           </Fold>
           <Fold id="household-settings" title="Name and timezone" summary={`${household.name} · ${household.timezone.replace(/_/g, " ")}`}>
           <HouseholdForm name={household.name} timezone={household.timezone} timezones={COMMON_TIMEZONES} canEdit={role === "OWNER"} />

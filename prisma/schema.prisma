@@ -62,9 +62,18 @@ enum Role {
   MEMBER
 }
 
+// What kind of place this is. It presets the starter chores and which parts of the app show up.
+enum HouseholdKind {
+  APARTMENT
+  DORM
+}
+
 model Household {
   id            String   @id @default(cuid())
   name          String
+  kind          HouseholdKind @default(APARTMENT)
+  // Dorm rooms rarely share bills, so Money starts hidden there. Turning it off hides it, it deletes nothing.
+  moneyEnabled  Boolean  @default(true)
   timezone      String   @default("America/New_York")
   currency      String   @default("USD")
   isDemo        Boolean  @default(false)

@@ -3,7 +3,7 @@
 import { ActionForm, SubmitButton } from "./forms";
 import { TimezoneSelect } from "./timezone-input";
 import { changePasswordAction, updatePreferencesAction } from "@/app/actions/auth";
-import { createInviteAction, leaveHouseholdAction, recordMoveOutAction, setAwayAction, clearAwayAction, updateHouseRulesAction, updateHouseholdAction } from "@/app/actions/households";
+import { createInviteAction, leaveHouseholdAction, recordMoveOutAction, setAwayAction, clearAwayAction, updateHouseRulesAction, updateHouseholdAction, updateHouseholdModeAction } from "@/app/actions/households";
 import { formatCents } from "@/lib/money";
 import { updatePayHandlesAction } from "@/app/actions/money";
 
@@ -55,6 +55,28 @@ export function HouseholdForm({ name, timezone, timezones, canEdit }: { name: st
           <TimezoneSelect name="timezone" defaultValue={timezone} options={timezones} />
           <p className="mt-1 text-xs text-muted">Chore due times are in this timezone.</p>
         </div>
+        {canEdit ? <SubmitButton className="btn-secondary">Save</SubmitButton> : <p className="text-xs text-muted">Only the owner can change these.</p>}
+      </fieldset>
+    </ActionForm>
+  );
+}
+
+export function HouseholdModeForm({ kind, moneyEnabled, canEdit }: { kind: "APARTMENT" | "DORM"; moneyEnabled: boolean; canEdit: boolean }) {
+  return (
+    <ActionForm action={updateHouseholdModeAction} className="space-y-4">
+      <fieldset disabled={!canEdit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Dorm or apartment">
+          {([["APARTMENT", "Apartment or house"], ["DORM", "Dorm room"]] as const).map(([value, label]) => (
+            <label key={value} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+              <input type="radio" name="kind" value={value} defaultChecked={kind === value} className="h-4 w-4 accent-brand-600" />
+              {label}
+            </label>
+          ))}
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="moneyEnabled" defaultChecked={moneyEnabled} className="mt-0.5 h-4 w-4 accent-brand-600" />
+          <span>Show Money in the menu<span className="block text-xs text-muted">Turn it off if you don't split costs. Nothing is deleted.</span></span>
+        </label>
         {canEdit ? <SubmitButton className="btn-secondary">Save</SubmitButton> : <p className="text-xs text-muted">Only the owner can change these.</p>}
       </fieldset>
     </ActionForm>
