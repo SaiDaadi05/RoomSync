@@ -16,16 +16,18 @@ import { listPendingActions } from "@/server/assistant/actions";
 import { InstallPrompt } from "@/components/pwa";
 import { TourPrompt } from "@/components/tour/tour";
 import { Avatar, EmptyState, LinkButton, Section } from "@/components/ui";
+import { getLocale, getT } from "@/server/i18n";
 
-export const metadata = { title: "Home" };
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export async function generateMetadata() {
+  return { title: (await getT())("nav.home") };
+}
 
 export default async function HomePage() {
   const { user, household } = await requireHousehold();
   const tz = household.timezone;
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
   const cur = household.currency;
-  const now = DateTime.now().setZone(tz);
+  const now = DateTime.now().setZone(tz).setLocale(locale);
   const aiOn = assistantConfigured();
   const aiDrafts = aiOn ? await listPendingActions(user.id, household.id) : [];
   const [pending, members, { balances, suggestions }, { open }, recentDone, swaps] = await Promise.all([
@@ -40,7 +42,7 @@ export default async function HomePage() {
   const endToday = now.endOf("day").toJSDate();
   const in3 = now.plus({ days: 3 }).endOf("day").toJSDate();
   const firstName = (name: string) => name.split(" ")[0];
-  const nameOf = (id: string) => firstName(members.find((m) => m.id === id)?.name ?? balances.find((b) => b.userId === id)?.name ?? "Someone");
+  const nameOf = (id: string) => firstName(members.find((m) => m.id === id)?.name ?? balances.find((b) => b.userId === id)?.name ?? t("common.someone"));
 
   // What's on my plate: late + due today, mine first. Unclaimed chores are their own "up for grabs" group.
   const dueByToday = pending.filter((o) => o.dueAt <= endToday);
@@ -66,40 +68,40 @@ export default async function HomePage() {
   const busiest = [...workload].sort((a, b) => b.minutes - a.minutes)[0];
   const balanced = maxMin - minMin <= 20;
 
-  const greeting = now.hour < 5 ? "Hey night owl" : now.hour < 12 ? "Good morning" : now.hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = t(now.hour < 5 ? "home.greetNight" : now.hour < 12 ? "home.greetMorning" : now.hour < 18 ? "home.greetAfternoon" : "home.greetEvening");
   const uniqueMine = new Set(mineNow.map((o) => o.definitionId)).size;
   const uniqueLate = new Set(mineLate.map((o) => o.definitionId)).size;
   const headline =
-    uniqueMine === 0 ? "You're all caught up." :
-    uniqueLate > 0 ? `${plural(uniqueMine, "chore")} for you today, ${uniqueLate} running late.` :
-    `${plural(uniqueMine, "chore")} for you today.`;
+    uniqueMine === 0 ? t("home.caughtUp") :
+    uniqueLate > 0 ? t("home.choresTodayLate", { count: uniqueMine, late: uniqueLate }) :
+    t("home.choresToday", { count: uniqueMine });
 
   const firstPayment = myPayments[0];
-  const moneyLabel = !firstPayment ? "Money" : firstPayment.fromUserId === user.id ? `You owe ${nameOf(firstPayment.toUserId)}` : `${nameOf(firstPayment.fromUserId)} owes you`;
-  const moneyValue = !firstPayment ? "All square" : formatCents(firstPayment.amountCents, cur);
+  const moneyLabel = !firstPayment ? t("nav.money") : firstPayment.fromUserId === user.id ? t("home.youOwe", { name: nameOf(firstPayment.toUserId) }) : t("home.owesYou", { name: nameOf(firstPayment.fromUserId) });
+  const moneyValue = !firstPayment ? t("home.allSquare") : formatCents(firstPayment.amountCents, cur);
 
   const totalMin = workload.reduce((t, w) => t + w.minutes, 0) || 1;
   const activity = recentDone
     .filter((o) => o.completedAt && o.completedById)
     .sort((x, y) => y.completedAt!.getTime() - x.completedAt!.getTime())
     .slice(0, 5);
-  const ago = (d: Date) => DateTime.fromJSDate(d).setZone(tz).toRelative({ base: now }) ?? "";
+  const ago = (d: Date) => DateTime.fromJSDate(d).setZone(tz).toRelative({ base: now, locale }) ?? "";
 
   return (
     <div data-wide>
       {/* Header: the day, who lives here, and the three numbers people check most */}
       <div className="mb-6">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted">{now.toFormat("cccc, LLLL d")} · {plural(members.length, "roommate")}</p>
+          <p className="text-sm text-muted">{now.toLocaleString({ weekday: "long", month: "long", day: "numeric" })} · {t("home.roommates", { count: members.length })}</p>
           <div className="flex -space-x-2" aria-label={members.map((m) => m.name).join(", ")}>
             {members.slice(0, 5).map((m) => <Avatar key={m.id} id={m.id} name={m.name} size="sm" />)}
           </div>
         </div>
-        <h1 className="mt-1 text-[1.9rem] font-bold leading-tight md:text-[2.25rem]">{greeting}, {firstName(user.name)}</h1>
+        <h1 className="mt-1 text-[1.9rem] font-bold leading-tight md:text-[2.25rem]">{t("home.greetName", { greeting, name: firstName(user.name) })}</h1>
         <p className="mt-1 text-[15px] text-muted">{headline}</p>
         {(() => {
           const away = members.filter((m) => m.id !== user.id && isAwayOn(m, now.toISODate()!));
-          return away.length > 0 && <p className="mt-1 text-sm text-muted">{away.map((m) => `${firstName(m.name)} is away until ${DateTime.fromISO(m.awayUntil!).toFormat("ccc LLL d")}`).join(" · ")}.</p>;
+          return away.length > 0 && <p className="mt-1 text-sm text-muted">{away.map((m) => t("home.awayUntil", { name: firstName(m.name), date: DateTime.fromISO(m.awayUntil!).setLocale(locale).toLocaleString({ weekday: "short", month: "short", day: "numeric" }) })).join(" · ")}</p>;
         })()}
       </div>
 
@@ -107,8 +109,8 @@ export default async function HomePage() {
 
       {swaps.incoming.length > 0 && (
         <Link href="/planner#swaps" className="card mb-6 flex items-center gap-3 p-4 hover:border-slate-300">
-          <p className="flex-1 text-sm font-medium">{swaps.incoming.length === 1 ? "A roommate wants to swap a task with you" : `${swaps.incoming.length} roommates want to swap tasks with you`}</p>
-          <span className="text-sm font-semibold text-peach-700">Review</span>
+          <p className="flex-1 text-sm font-medium">{t("home.swapRequests", { count: swaps.incoming.length })}</p>
+          <span className="text-sm font-semibold text-peach-700">{t("home.review")}</span>
         </Link>
       )}
 
@@ -118,11 +120,11 @@ export default async function HomePage() {
           <span className={`mt-0.5 block truncate text-lg font-bold md:text-xl ${firstPayment && firstPayment.fromUserId !== user.id ? "text-emerald-700" : ""}`}>{moneyValue}</span>
         </Link>
         <Link href="/shopping" className="card block min-w-0 p-3 transition hover:shadow-[0_6px_16px_rgba(0,0,0,0.12)] md:p-4">
-          <span className="block truncate text-[13px] text-muted">To buy</span>
-          <span className="mt-0.5 block truncate text-lg font-bold md:text-xl">{open.length === 0 ? "Nothing" : plural(open.length, "item")}</span>
+          <span className="block truncate text-[13px] text-muted">{t("home.toBuy")}</span>
+          <span className="mt-0.5 block truncate text-lg font-bold md:text-xl">{open.length === 0 ? t("home.nothing") : t("home.items", { count: open.length })}</span>
         </Link>
         <Link href="/planner" className="card block min-w-0 p-3 transition hover:shadow-[0_6px_16px_rgba(0,0,0,0.12)] md:p-4">
-          <span className="block truncate text-[13px] text-muted">Your share</span>
+          <span className="block truncate text-[13px] text-muted">{t("home.yourShare")}</span>
           <span className="mt-0.5 block truncate text-lg font-bold md:text-xl">{Math.round(((workload.find((w) => w.id === user.id)?.minutes ?? 0) / totalMin) * 100)}%</span>
         </Link>
       </div>
@@ -139,27 +141,27 @@ export default async function HomePage() {
 
           {members.length === 1 && (
             <div className="card mb-8 flex items-center gap-3 p-4">
-              <p className="flex-1 text-sm"><b>Home is better together.</b> Invite your roommates so chores and costs get shared fairly.</p>
-              <LinkButton href="/household#invite" variant="peach">Invite</LinkButton>
+              <p className="flex-1 text-sm"><b>{t("home.betterTogether")}</b> {t("home.inviteBody")}</p>
+              <LinkButton href="/household#invite" variant="peach">{t("home.invite")}</LinkButton>
             </div>
           )}
 
-          <Section title="Your turn" action={<Link href="/tasks" className="text-sm font-semibold underline underline-offset-4">Show all</Link>}>
+          <Section title={t("home.yourTurn")} action={<Link href="/tasks" className="text-sm font-semibold underline underline-offset-4">{t("home.showAll")}</Link>}>
             {mineNow.length === 0 ? (
-              <EmptyState icon="☕" title="Nothing on your plate today" body={upForGrabs.length > 0 ? "Feeling helpful? There's something up for grabs below." : "Put your feet up. We'll tell you when something comes up."} />
+              <EmptyState icon="☕" title={t("home.emptyTitle")} body={upForGrabs.length > 0 ? t("home.emptyGrabs") : t("home.emptyRest")} />
             ) : (
               <TaskList items={mineNow} members={members} tz={tz} currentUserId={user.id} collapseRepeats />
             )}
           </Section>
 
           {upForGrabs.length > 0 && (
-            <Section title="Up for grabs" hint="Nobody's on these yet. Claim one and it's yours.">
+            <Section title={t("home.upForGrabs")} hint={t("home.upForGrabsHint")}>
               <TaskList items={upForGrabs} members={members} tz={tz} currentUserId={user.id} collapseRepeats />
             </Section>
           )}
 
           {upcoming.length > 0 && (
-            <Section title="Coming up for you">
+            <Section title={t("home.comingUp")}>
               <TaskList items={upcoming} members={members} tz={tz} currentUserId={user.id} />
             </Section>
           )}
@@ -167,7 +169,7 @@ export default async function HomePage() {
 
         <aside className="min-w-0">
           {members.length > 1 && (
-            <Section title="Who's doing what" hint={balanced ? "Nicely balanced this week." : `${busiest!.id === user.id ? "You have" : `${firstName(busiest!.name)} has`} the most on their plate.`}>
+            <Section title={t("home.whoDoingWhat")} hint={balanced ? t("home.balanced") : busiest!.id === user.id ? t("home.youMost") : t("home.theyMost", { name: firstName(busiest!.name) })}>
               <div className="card p-4">
                 <div className="mb-4 flex h-3 overflow-hidden rounded-full" aria-hidden>
                   {workload.map((w, i) => (
@@ -182,48 +184,48 @@ export default async function HomePage() {
                         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${(w.id === user.id ? "bg-peach-400" : ["bg-ink", "bg-slate-400", "bg-slate-300", "bg-slate-500"][i % 4])}`} aria-hidden />
                         <Avatar id={w.id} name={w.name} size="sm" />
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                          {w.id === user.id ? "You" : firstName(w.name)}
-                          {late > 0 && <span className="ml-1.5 text-xs font-normal text-peach-700">{late} late</span>}
+                          {w.id === user.id ? t("common.you") : firstName(w.name)}
+                          {late > 0 && <span className="ms-1.5 text-xs font-normal text-peach-700">{t("home.late", { count: late })}</span>}
                         </span>
                         <span className="text-sm font-semibold tabular-nums">{Math.round((w.minutes / totalMin) * 100)}%</span>
-                        <span className="w-12 text-right text-xs tabular-nums text-muted">{w.minutes}m</span>
+                        <span className="w-12 text-end text-xs tabular-nums text-muted">{t("common.minutesShort", { n: w.minutes })}</span>
                       </li>
                     );
                   })}
                 </ul>
-                <p className="mt-4 border-t border-slate-200 pt-3 text-xs text-muted">Share of estimated chore time, next 7 days. <Link href="/planner" className="font-semibold text-ink underline underline-offset-2">Even it out</Link></p>
+                <p className="mt-4 border-t border-slate-200 pt-3 text-xs text-muted">{t("home.shareNote")} <Link href="/planner" className="font-semibold text-ink underline underline-offset-2">{t("home.evenOut")}</Link></p>
               </div>
             </Section>
           )}
 
-          <Section title="Shopping list" action={<Link href="/shopping" className="text-sm font-semibold underline underline-offset-4">Open list</Link>}>
+          <Section title={t("home.shoppingList")} action={<Link href="/shopping" className="text-sm font-semibold underline underline-offset-4">{t("home.openList")}</Link>}>
             <div className="card p-4">
               {open.length === 0 ? (
-                <p className="text-sm text-muted">Nothing needed right now. Add things as they run low.</p>
+                <p className="text-sm text-muted">{t("home.shoppingEmpty")}</p>
               ) : (
                 <ul className="space-y-2.5">
                   {open.slice(0, 5).map((i) => (
                     <li key={i.id} className="flex items-center gap-3 text-sm">
                       <span className="h-4 w-4 shrink-0 rounded border border-slate-400" aria-hidden />
                       <span className="min-w-0 flex-1 truncate">{i.name}</span>
-                      {i.claimedById && <span className="text-xs text-muted">{i.claimedById === user.id ? "you're getting it" : `${nameOf(i.claimedById)}'s getting it`}</span>}
+                      {i.claimedById && <span className="text-xs text-muted">{i.claimedById === user.id ? t("home.youGetting") : t("home.theyGetting", { name: nameOf(i.claimedById) })}</span>}
                     </li>
                   ))}
-                  {open.length > 5 && <li className="pl-5 text-xs font-semibold text-muted">+ {open.length - 5} more</li>}
+                  {open.length > 5 && <li className="ps-5 text-xs font-semibold text-muted">{t("home.more", { n: open.length - 5 })}</li>}
                 </ul>
               )}
-              {myShopping > 0 && <p className="mt-3 text-xs text-muted">You said you'd pick up {myShopping}.</p>}
+              {myShopping > 0 && <p className="mt-3 text-xs text-muted">{t("home.youPickUp", { n: myShopping })}</p>}
             </div>
           </Section>
 
           {activity.length > 0 && (
-            <Section title="Recently done">
+            <Section title={t("home.recentlyDone")}>
               <ul className="card divide-y divide-slate-200">
                 {activity.map((o) => (
                   <li key={o.id} className="flex items-center gap-3 px-4 py-3">
                     <CategoryIcon category={o.definition.category} className="h-9 w-9" />
                     <p className="min-w-0 flex-1 text-sm">
-                      <b>{o.completedById === user.id ? "You" : nameOf(o.completedById!)}</b> did <span className="font-semibold">{o.definition.title.toLowerCase()}</span>
+                      {t("home.didTask", { who: o.completedById === user.id ? t("common.you") : nameOf(o.completedById!), task: o.definition.title })}
                       <span className="block text-xs text-muted">{ago(o.completedAt!)}</span>
                     </p>
                   </li>
@@ -233,9 +235,12 @@ export default async function HomePage() {
           )}
 
           <Link href="/recap" className="card flex min-w-0 items-center gap-3 p-4 hover:border-slate-400">
-            <span className="min-w-0 flex-1"><span className="block font-semibold">Weekly recap</span><span className="text-sm text-muted">Who did what, what you spent, and what&apos;s next</span></span>
-            <span className="text-sm font-semibold text-peach-700">Open</span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold">{t("home.recap")}</span><span className="text-sm text-muted">{t("home.recapHint")}</span></span>
+            <span className="text-sm font-semibold text-peach-700">{t("common.open")}</span>
           </Link>
+          <p className="mt-4 text-center text-xs text-muted">
+            <Link href="/feedback?from=/home" className="underline underline-offset-2">{t("feedback.link")}</Link>
+          </p>
         </aside>
       </div>
     </div>

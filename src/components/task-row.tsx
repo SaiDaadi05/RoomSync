@@ -4,6 +4,8 @@ import { Badge } from "./ui";
 import { completeAction, reopenAction, claimAction } from "@/app/actions/tasks";
 import { formatDue } from "@/lib/time";
 import { NudgeButton } from "./nudge-button";
+import { getLocale, getT } from "@/server/i18n";
+import type { T } from "@/lib/i18n/translate";
 
 type Member = { id: string; name: string };
 export type OccWithDef = TaskOccurrence & { definition: TaskDefinition };
@@ -34,7 +36,7 @@ export function CategoryIcon({ category, className = "h-10 w-10" }: { category: 
   );
 }
 
-export function TaskRow({ occ, members, tz, currentUserId, alsoMissed = 0 }: { occ: OccWithDef; members: Member[]; tz: string; currentUserId: string; alsoMissed?: number }) {
+function TaskRow({ occ, members, tz, currentUserId, alsoMissed = 0, t, locale }: { occ: OccWithDef; members: Member[]; tz: string; currentUserId: string; alsoMissed?: number; t: T; locale: string }) {
   const assignee = members.find((m) => m.id === occ.assigneeId);
   const overdue = occ.status === "PENDING" && occ.dueAt < new Date();
   const done = occ.status === "DONE";
@@ -47,37 +49,37 @@ export function TaskRow({ occ, members, tz, currentUserId, alsoMissed = 0 }: { o
           {occ.definition.title}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-muted">
-          <span className={overdue ? "text-peach-700" : ""}>{overdue ? "Was due " : ""}{formatDue(occ.dueAt, tz)}</span>
+          <span className={overdue ? "text-peach-700" : ""}>{overdue ? t("task.wasDue", { when: formatDue(occ.dueAt, tz, { t, locale }) }) : formatDue(occ.dueAt, tz, { t, locale })}</span>
           <span aria-hidden>·</span>
-          <span>{occ.definition.estimatedMinutes} min</span>
-          {occ.definition.recurrence !== "NONE" && <span aria-label="Repeats">↻</span>}
+          <span>{t("common.minutes", { n: occ.definition.estimatedMinutes })}</span>
+          {occ.definition.recurrence !== "NONE" && <span aria-label={t("task.repeats")}>↻</span>}
           {assignee && !mine && <span>· {assignee.name.split(" ")[0]}</span>}
-          {occ.status === "SKIPPED" && <Badge>Skipped</Badge>}
-          {alsoMissed > 0 && <Badge tone="red">+{alsoMissed} earlier missed</Badge>}
-          {occ.definition.kind === "ERRAND" && <Badge tone="violet">Errand</Badge>}
+          {occ.status === "SKIPPED" && <Badge>{t("task.skipped")}</Badge>}
+          {alsoMissed > 0 && <Badge tone="red">{t("task.earlierMissed", { n: alsoMissed })}</Badge>}
+          {occ.definition.kind === "ERRAND" && <Badge tone="violet">{t("task.errand")}</Badge>}
         </p>
       </Link>
       {overdue && assignee && assignee.id !== currentUserId && <NudgeButton occurrenceId={occ.id} name={assignee.name.split(" ")[0]} />}
       {occ.status !== "PENDING" ? (
         <form action={reopenAction}>
           <input type="hidden" name="occurrenceId" value={occ.id} />
-          <button aria-label={`Undo “${occ.definition.title}”`} className="btn min-h-9 rounded-lg px-3 text-sm text-muted underline underline-offset-4 hover:text-ink">
-            {done ? "✓ Done" : "Skipped"} · Undo
+          <button aria-label={t("task.undoLabel", { title: occ.definition.title })} className="btn min-h-9 rounded-lg px-3 text-sm text-muted underline underline-offset-4 hover:text-ink">
+            {done ? `✓ ${t("task.done")}` : t("task.skipped")} · {t("task.undo")}
           </button>
         </form>
       ) : !assignee ? (
         <form action={claimAction}>
           <input type="hidden" name="occurrenceId" value={occ.id} />
-          <button className="btn-peach min-h-9 whitespace-nowrap px-3.5 text-sm">I'll do it</button>
+          <button className="btn-peach min-h-9 whitespace-nowrap px-3.5 text-sm">{t("task.claim")}</button>
         </form>
       ) : (
         <form action={completeAction}>
           <input type="hidden" name="occurrenceId" value={occ.id} />
-          <button aria-label={`Mark “${occ.definition.title}” done`} className="btn-secondary min-h-9 whitespace-nowrap px-3.5 text-sm">Done</button>
+          <button aria-label={t("task.doneLabel", { title: occ.definition.title })} className="btn-secondary min-h-9 whitespace-nowrap px-3.5 text-sm">{t("task.done")}</button>
         </form>
       )}
       {done && occ.completedById && occ.completedById !== occ.assigneeId && (
-        <span className="sr-only">Completed by {members.find((m) => m.id === occ.completedById)?.name}</span>
+        <span className="sr-only">{t("task.completedBy", { name: members.find((m) => m.id === occ.completedById)?.name ?? "" })}</span>
       )}
     </li>
   );
@@ -87,7 +89,8 @@ export function TaskRow({ occ, members, tz, currentUserId, alsoMissed = 0 }: { o
  * `collapseRepeats` shows one row per recurring chore (the most recent missed one)
  * instead of a wall of identical overdue rows, with a count of the earlier ones.
  */
-export function TaskList({ items, members, tz, currentUserId, collapseRepeats = false }: { items: OccWithDef[]; members: Member[]; tz: string; currentUserId: string; collapseRepeats?: boolean }) {
+export async function TaskList({ items, members, tz, currentUserId, collapseRepeats = false }: { items: OccWithDef[]; members: Member[]; tz: string; currentUserId: string; collapseRepeats?: boolean }) {
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
   const rows: { occ: OccWithDef; alsoMissed: number }[] = [];
   if (collapseRepeats) {
     const byKey = new Map<string, { occ: OccWithDef; alsoMissed: number }>();
@@ -100,7 +103,7 @@ export function TaskList({ items, members, tz, currentUserId, collapseRepeats = 
   } else rows.push(...items.map((occ) => ({ occ, alsoMissed: 0 })));
   return (
     <ul className="divide-y divide-slate-200 border-b border-slate-200">
-      {rows.map(({ occ, alsoMissed }) => <TaskRow key={occ.id} occ={occ} members={members} tz={tz} currentUserId={currentUserId} alsoMissed={alsoMissed} />)}
+      {rows.map(({ occ, alsoMissed }) => <TaskRow key={occ.id} occ={occ} members={members} tz={tz} currentUserId={currentUserId} alsoMissed={alsoMissed} t={t} locale={locale} />)}
     </ul>
   );
 }

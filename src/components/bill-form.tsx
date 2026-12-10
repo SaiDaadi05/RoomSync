@@ -54,8 +54,8 @@ export function BillForm({ members, currentUserId, thisMonth, initial }: {
         <div>
           <label className="label" htmlFor="amount">Amount each month</label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
-            <input id="amount" name="amount" inputMode="decimal" required placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="input pl-7" />
+            <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+            <input id="amount" name="amount" inputMode="decimal" required placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="input ps-7" />
           </div>
           {amount && total === null && <p className="mt-1 text-xs text-red-700">Use a number like 1200.00</p>}
         </div>
@@ -111,9 +111,9 @@ export function BillForm({ members, currentUserId, thisMonth, initial }: {
                 </label>
                 {method === "CUSTOM" ? (
                   <input name={`amt_${m.id}`} inputMode="decimal" placeholder="0.00" disabled={!on} aria-label={`${m.name}'s share`}
-                    value={custom[m.id] ?? ""} onChange={(e) => setCustom({ ...custom, [m.id]: e.target.value })} className="input w-28 py-2 text-right" />
+                    value={custom[m.id] ?? ""} onChange={(e) => setCustom({ ...custom, [m.id]: e.target.value })} className="input w-28 py-2 text-end" />
                 ) : (
-                  <span className="w-28 text-right text-sm text-muted">{on && preview?.per ? fmt(preview.per[m.id]) : "—"}</span>
+                  <span className="w-28 text-end text-sm text-muted">{on && preview?.per ? fmt(preview.per[m.id]) : "—"}</span>
                 )}
               </li>
             );

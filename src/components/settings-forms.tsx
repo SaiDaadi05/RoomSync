@@ -135,8 +135,8 @@ export function PayHandlesForm({ handles }: { handles: { venmoHandle: string | n
     <div>
       <label className="label" htmlFor={`pay-${name}`}>{label}</label>
       <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">{prefix}</span>
-        <input id={`pay-${name}`} name={name} defaultValue={value ?? ""} placeholder={placeholder} maxLength={60} autoCapitalize="none" autoCorrect="off" className="input pl-8" />
+        <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-500">{prefix}</span>
+        <input id={`pay-${name}`} name={name} defaultValue={value ?? ""} placeholder={placeholder} maxLength={60} autoCapitalize="none" autoCorrect="off" className="input ps-8" />
       </div>
     </div>
   );

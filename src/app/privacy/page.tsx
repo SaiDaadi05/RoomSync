@@ -22,6 +22,8 @@ export default function PrivacyPage() {
           "Optional extras you choose to add: Venmo, PayPal or Cash App handles (shown to your roommates), free-time windows, push notification subscriptions, and a calendar link or Google Calendar connection. From Google we read only busy and free times, and its tokens are stored encrypted.",
           "Security records: login sessions, recent failed login attempts by email (to slow down password guessing), and password reset requests.",
           "AI drafts: a short summary of each change the AI proposed, until it's confirmed, discarded or your account is deleted.",
+          "Feedback you send: the message, the page you sent it from and your language. Your name and email are attached only if you tick \"you can reply to me\".",
+          "Your language choice, in a cookie on your device.",
         ]} />
         <p>Your roommates see what you add to a shared household. People outside your household can&apos;t see any of it.</p>
       </Part>
@@ -33,6 +35,7 @@ export default function PrivacyPage() {
           <>Anthropic processes the text, receipt photos and household details sent to the AI features, only when you use them. See <Link href="/ai" className="underline underline-offset-2">AI limitations and ethics</Link> for exactly what is sent.</>,
           "Google, only if you connect Google Calendar.",
           "An email provider, only if email reminders or password resets are turned on.",
+          "Your browser's speech service, only when you tap the microphone. RoomSync never receives the audio, only the text that lands in the box. Chrome and Edge send the audio to Google or Microsoft to turn it into text; Safari may do it on your device or send it to Apple.",
         ]} />
       </Part>
 
@@ -41,7 +44,8 @@ export default function PrivacyPage() {
           "Don't use the AI features and nothing goes to Anthropic. Everything else works without them.",
           "Disconnect Google Calendar, turn off push, or reset your calendar link at any time in Settings.",
           "Move out of a household when you leave. Your past expenses stay in that household's books so balances remain correct, shown as “Former roommate”.",
-          "Delete your account from Settings. It removes your profile, sessions, devices, calendars, availability, notifications and AI drafts.",
+          "Skip the microphone and type instead. Voice input is optional.",
+          "Delete your account from Settings. It removes your profile, sessions, devices, calendars, availability, notifications and AI drafts, and unlinks your name from any feedback you sent.",
         ]} />
       </Part>
 

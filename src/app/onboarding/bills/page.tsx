@@ -28,8 +28,8 @@ export default async function OnboardingBills() {
               <div>
                 <label className="label text-xs font-medium text-muted" htmlFor={`amount_${b.key}`}>Amount each month</label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
-                  <input id={`amount_${b.key}`} name={`amount_${b.key}`} inputMode="decimal" placeholder={b.placeholder} className="input pl-7" />
+                  <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+                  <input id={`amount_${b.key}`} name={`amount_${b.key}`} inputMode="decimal" placeholder={b.placeholder} className="input ps-7" />
                 </div>
               </div>
               <div>

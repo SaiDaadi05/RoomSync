@@ -61,7 +61,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                     </Link>
                   </div>
                   {links.length > 0 && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 pl-11">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 ps-11">
                       <span className="text-xs text-muted">Pay with</span>
                       {links.map((l) => (
                         <a key={l.app} href={l.href} target="_blank" rel="noopener noreferrer" className="btn-secondary min-h-9 px-3 text-xs">{l.app}</a>
@@ -163,7 +163,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                         {entry.expense.receiptKey && " · 📎"}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <p className="font-semibold tabular-nums">{formatCents(entry.expense.amountCents, cur)}</p>
                       {(() => {
                         const share = entry.expense.splits.find((s) => s.userId === user.id)?.amountCents ?? 0;

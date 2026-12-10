@@ -93,10 +93,10 @@ export function LinkButton({ href, children, variant = "primary" }: { href: stri
   return <Link href={href} className={`btn-${variant}`}>{children}</Link>;
 }
 
-export function DemoBanner() {
+export function DemoBanner({ text }: { text: string }) {
   return (
     <div className="bg-slate-100 px-4 py-1.5 text-center text-xs font-medium text-ink" role="status">
-      Demo mode: sample household with made-up data. Nothing here is real or shared with real accounts.
+      {text}
     </div>
   );
 }

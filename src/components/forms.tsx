@@ -3,6 +3,7 @@
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/server/action";
+import { useT } from "@/components/i18n";
 
 const PendingContext = createContext(false);
 
@@ -10,9 +11,10 @@ export function SubmitButton({ children, className = "btn-primary", pendingText 
   const { pending: formPending } = useFormStatus();
   const ctxPending = useContext(PendingContext);
   const pending = formPending || ctxPending;
+  const t = useT();
   return (
     <button type="submit" className={className} disabled={pending} aria-busy={pending}>
-      {pending ? pendingText ?? "Saving…" : children}
+      {pending ? pendingText ?? t("common.saving") : children}
     </button>
   );
 }

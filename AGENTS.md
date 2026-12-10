@@ -51,6 +51,7 @@ Tests need a Postgres database whose name contains `test` (for example `DATABASE
 8. **Demo data stays separate.** Demo users/households have `isDemo = true`, and the two kinds can never share a household.
 9. **Schema changes** go through `npx prisma migrate dev --name <change>` and the migration is committed.
 10. **No `loading.tsx` Suspense boundary at the `(app)` layout level.** It made form saves stall the UI intermittently. If you add loading UI, re-run the browser flow several times.
+11. **User-facing text goes through `t()`** (`getT()` on the server, `useT()` in client components), with the English string in `src/lib/i18n/messages/en.ts` and every other language file updated. Use logical Tailwind classes (`ms-`, `pe-`, `start-`, `text-end`) so Arabic mirrors. See `docs/TRANSLATIONS.md`.
 
 ## Git conventions
 

@@ -23,6 +23,9 @@ import { CalendarFeedRow } from "@/components/calendar-feed";
 import { PushToggle } from "@/components/push-toggle";
 import { countPushDevices, pushConfigured, vapidPublicKey } from "@/server/push";
 import { getFeed } from "@/server/calendar/feed";
+import { getLocale, getT, localeIsChosen } from "@/server/i18n";
+import { localeInfo } from "@/lib/i18n/config";
+import { LanguagePicker } from "@/components/language-picker";
 
 export const metadata = { title: "Household & settings" };
 
@@ -39,6 +42,7 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
     getFeed(user.id, household.id),
     countPushDevices(user.id),
   ]);
+  const [t, locale, langChosen] = await Promise.all([getT(), getLocale(), localeIsChosen()]);
   const released = Number(sp.released ?? 0);
   const myHandles = handleMap.get(user.id) ?? { venmoHandle: null, paypalHandle: null, cashtag: null };
   const appUrl = process.env.APP_URL ?? "http://localhost:3000";
@@ -74,7 +78,7 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
                   {m.role === "OWNER" && <Badge tone="blue">Owner</Badge>}
                 </div>
                 {role === "OWNER" && (members.length > 1 || m.id !== user.id) && (
-                  <div className="mt-2 pl-12">
+                  <div className="mt-2 ps-12">
                     <MemberActions member={{ id: m.id, name: m.name, role: m.role }} openTasks={openCounts.get(m.id) ?? 0} isSelf={m.id === user.id} />
                   </div>
                 )}
@@ -109,6 +113,10 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
       <Section title="Settings">
         <OpenFromHash />
         <div className="card overflow-hidden">
+          <Fold id="language" title={t("lang.title")} summary={langChosen ? localeInfo(locale).name : t("lang.autoSummary", { language: localeInfo(locale).name })}>
+            <LanguagePicker chosen={langChosen} />
+            <p className="mt-2 text-xs text-muted">{t("lang.machineNote")}</p>
+          </Fold>
           <Fold id="away" title="Away" summary={away ? (away.now ? `Away until ${shortDate(away.until)}` : `Away ${shortDate(away.from)} to ${shortDate(away.until)}`) : "Going away? Chores and the planner skip you."}>
             <AwayForm today={today} away={away} />
           </Fold>
@@ -178,6 +186,7 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
       </Section>
 
       <div className="space-y-3">
+        <Link href="/feedback?from=/household" className="btn-secondary w-full">{t("feedback.link")}</Link>
         <StartTourButton className="btn-secondary w-full">Replay the app tour</StartTourButton>
         <Link href="/onboarding" className="btn-secondary w-full">Create or join another household</Link>
         <form action={logoutAction}><button className="btn-secondary w-full">Log out</button></form>

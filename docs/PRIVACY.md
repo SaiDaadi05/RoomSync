@@ -11,6 +11,8 @@ RoomSync is a student project for sharing chores, a shopping list and costs with
 - Optional: Venmo/PayPal/Cash App handles (shown to roommates), free-time windows, push subscriptions, calendar link or Google Calendar connection (busy/free only; tokens encrypted).
 - Security: sessions, recent failed logins by email, password reset requests.
 - AI drafts: a summary of each proposed change until confirmed, discarded, or the account is deleted.
+- Feedback: the message, the page it was sent from and the language. Name and email are attached only if "you can reply to me" is ticked.
+- Language choice: a cookie on the device.
 
 Roommates see what you add to a shared household; nobody outside it can.
 
@@ -21,13 +23,15 @@ Roommates see what you add to a shared household; nobody outside it can.
 - Anthropic: text, receipt photos and household details sent to AI features, only when used. See [AI_LIMITATIONS_AND_ETHICS.md](AI_LIMITATIONS_AND_ETHICS.md).
 - Google: only if Google Calendar is connected.
 - An email provider: only if email reminders or password resets are on.
+- The browser's speech service: only when the microphone is tapped. RoomSync gets the text, never the audio. Chrome and Edge send audio to Google or Microsoft; Safari may process it on the device or at Apple.
 
 ## Choices
 
 - Skip the AI features and nothing goes to Anthropic.
 - Disconnect Google Calendar, turn off push, or reset the calendar link in Settings.
 - Moving out keeps past expenses in the household's books as "Former roommate".
-- Delete the account in Settings: removes profile, sessions, devices, calendars, availability, notifications and AI drafts.
+- Voice input is optional; typing always works.
+- Delete the account in Settings: removes profile, sessions, devices, calendars, availability, notifications and AI drafts, and unlinks the name from any feedback.
 
 ## Demo houses
 

@@ -6,18 +6,22 @@ import { demoEnabled } from "@/server/demo";
 import { startDemoAction } from "@/app/actions/demo";
 import { CategoryIcon } from "@/components/task-row";
 import { SubmitButton } from "@/components/forms";
+import { getT, localeIsChosen } from "@/server/i18n";
+import { LanguagePicker } from "@/components/language-picker";
+import type { T } from "@/lib/i18n/translate";
 
-const FEATURES: [string, string, string][] = [
-  ["cleaning", "Chores that take turns", "Daily and weekly chores rotate between roommates, with history and reminders, so nobody has to be the nag."],
-  ["bills", "Fair by effort, not count", "A 45-minute bathroom clean isn't the same as taking out the trash. RoomSync weighs chores by time."],
-  ["errands", "Planned around real life", "Suggests times when people are actually free, from your availability or Google Calendar."],
-  ["groceries", "One shared shopping list", "Claim what you'll buy so nothing gets bought twice, then split the receipt in one step."],
-  ["kitchen", "Who owes whom, settled", "Equal or custom splits, receipts and balances, with the fewest payments to square up."],
-  ["trash", "Up for grabs", "Unclaimed chores sit in a shared pool. Whoever has a free minute takes one."],
-];
+const FEATURES = [
+  ["cleaning", "landing.f1t", "landing.f1b"],
+  ["bills", "landing.f2t", "landing.f2b"],
+  ["errands", "landing.f3t", "landing.f3b"],
+  ["groceries", "landing.f4t", "landing.f4b"],
+  ["kitchen", "landing.f5t", "landing.f5b"],
+  ["trash", "landing.f6t", "landing.f6b"],
+] as const;
 
 export default async function Landing() {
   if (await getCurrentUser()) redirect("/home");
+  const [t, langChosen] = await Promise.all([getT(), localeIsChosen()]);
   return (
     <main>
       {/* Hero */}
@@ -26,41 +30,41 @@ export default async function Landing() {
           <nav className="flex items-center gap-2.5">
             <Logo className="h-9 w-9" />
             <span className="text-xl font-bold text-peach-400">RoomSync</span>
-            <Link href="/how-it-works" className="ml-auto rounded-full px-4 py-2 text-sm font-semibold hover:bg-slate-100">How it works</Link>
-            <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold hover:bg-slate-100">Log in</Link>
+            <Link href="/how-it-works" className="ms-auto rounded-full px-4 py-2 text-sm font-semibold hover:bg-slate-100">{t("landing.howItWorks")}</Link>
+            <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold hover:bg-slate-100">{t("auth.login")}</Link>
           </nav>
           <div className="mt-10 grid items-center gap-12 md:mt-16 md:grid-cols-[1.1fr_1fr]">
             <div>
-              <p className="text-sm font-semibold text-muted">For roommates who'd rather not argue</p>
+              <p className="text-sm font-semibold text-muted">{t("landing.kicker")}</p>
               <h1 className="mt-3 text-[2.5rem] font-bold leading-[1.05] tracking-tight md:text-6xl">
-                Live together,<br /><span className="text-peach-400">without the chore wars.</span>
+                {t("landing.h1a")}<br /><span className="text-peach-400">{t("landing.h1b")}</span>
               </h1>
-              <p className="mt-5 max-w-lg text-lg text-muted">Chores, errands, groceries, shared costs and schedules for your whole place, in one app everyone actually opens.</p>
+              <p className="mt-5 max-w-lg text-lg text-muted">{t("landing.lead")}</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href="/signup" className="btn-peach px-6 text-base">Get started free</Link>
-                <Link href="/how-it-works" className="btn-secondary px-5 text-base">See how it works</Link>
+                <Link href="/signup" className="btn-peach px-6 text-base">{t("landing.cta")}</Link>
+                <Link href="/how-it-works" className="btn-secondary px-5 text-base">{t("landing.seeHow")}</Link>
               </div>
               {demoEnabled() && (
                 <form action={startDemoAction} className="mt-3 text-sm text-muted">
-                  Rather click around yourself?{" "}
-                  <SubmitButton className="font-semibold text-ink underline underline-offset-2" pendingText="Setting up the demo house…">Open the demo house</SubmitButton>
+                  {t("landing.demoAsk")}{" "}
+                  <SubmitButton className="font-semibold text-ink underline underline-offset-2" pendingText={t("demo.settingUp")}>{t("demo.open")}</SubmitButton>
                 </form>
               )}
             </div>
-            <PhonePreview />
+            <PhonePreview t={t} />
           </div>
         </div>
       </section>
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-5 py-16 md:px-8">
-        <h2 className="max-w-2xl text-3xl font-bold leading-tight md:text-4xl">Everything a shared home runs on.</h2>
+        <h2 className="max-w-2xl text-3xl font-bold leading-tight md:text-4xl">{t("landing.featuresTitle")}</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(([cat, title, body]) => (
             <li key={title} className="card p-5">
               <CategoryIcon category={cat} className="h-12 w-12" />
-              <p className="mt-4 text-lg font-semibold">{title}</p>
-              <p className="mt-1 text-[15px] text-muted">{body}</p>
+              <p className="mt-4 text-lg font-semibold">{t(title)}</p>
+              <p className="mt-1 text-[15px] text-muted">{t(body)}</p>
             </li>
           ))}
         </ul>
@@ -69,14 +73,14 @@ export default async function Landing() {
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-5 pb-16 md:px-8">
         <div className="grid gap-4 md:grid-cols-3">
-          {[
-            ["Create your place", "Name it, set your timezone and currency."],
-            ["Invite roommates", "Share one link. Everyone sees the same list."],
-            ["Split it fairly", "Add chores and costs. RoomSync keeps score."],
-          ].map(([t, b], i) => (
-            <div key={t} className="flex gap-4 border-t border-slate-300 pt-5">
+          {([
+            ["landing.s1t", "landing.s1b"],
+            ["landing.s2t", "landing.s2b"],
+            ["landing.s3t", "landing.s3b"],
+          ] as const).map(([title, body], i) => (
+            <div key={title} className="flex gap-4 border-t border-slate-300 pt-5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink text-lg font-semibold">{i + 1}</span>
-              <div><p className="font-semibold">{t}</p><p className="mt-0.5 text-sm text-muted">{b}</p></div>
+              <div><p className="font-semibold">{t(title)}</p><p className="mt-0.5 text-sm text-muted">{t(body)}</p></div>
             </div>
           ))}
         </div>
@@ -84,45 +88,46 @@ export default async function Landing() {
 
       <section className="border-t border-slate-200 bg-slate-100">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-5 px-5 py-12 md:flex-row md:items-center md:px-8">
-          <p className="flex-1 text-2xl font-bold md:text-3xl">Your place, but nobody's keeping a mental tally anymore.</p>
-          <Link href="/signup" className="btn-peach px-6 text-base">Get started free</Link>
+          <p className="flex-1 text-2xl font-bold md:text-3xl">{t("landing.closing")}</p>
+          <Link href="/signup" className="btn-peach px-6 text-base">{t("landing.cta")}</Link>
         </div>
       </section>
       <footer className="mx-auto flex max-w-6xl flex-wrap gap-5 border-t border-slate-300 px-5 py-6 text-sm text-muted md:px-8">
-        <Link href="/ai" className="underline underline-offset-2">AI limitations and ethics</Link>
-        <Link href="/privacy" className="underline underline-offset-2">Privacy policy</Link>
+        <Link href="/ai" className="underline underline-offset-2">{t("footer.ai")}</Link>
+        <Link href="/privacy" className="underline underline-offset-2">{t("footer.privacy")}</Link>
+        <span className="ms-auto"><LanguagePicker chosen={langChosen} compact /></span>
       </footer>
     </main>
   );
 }
 
 /** A static preview of the Home screen inside a phone frame. */
-function PhonePreview() {
+function PhonePreview({ t }: { t: T }) {
   const rows: [string, string, string, string][] = [
-    ["trash", "Take out the recycling", "Was due last night", "late"],
-    ["bathroom", "Clean the bathroom", "Today · 45 min", "today"],
-    ["kitchen", "Run the dishwasher", "Today · 15 min", "grab"],
+    ["trash", t("preview.recycling"), t("preview.dueLastNight"), "late"],
+    ["bathroom", t("preview.bathroom"), t("preview.today45"), "today"],
+    ["kitchen", t("preview.dishwasher"), t("preview.today15"), "grab"],
   ];
   return (
     <div className="mx-auto w-full max-w-[320px]" aria-hidden>
       <div className="rounded-[2.4rem] border border-slate-300 bg-white p-5 shadow-[0_12px_40px_rgba(0,0,0,0.12)]">
-        <p className="text-xs text-muted">Sunday, November 8 · 3 roommates</p>
-        <p className="mt-1 text-xl font-bold">Good evening, Alex</p>
+        <p className="text-xs text-muted">{t("preview.date")}</p>
+        <p className="mt-1 text-xl font-bold">{t("home.greetName", { greeting: t("home.greetEvening"), name: "Alex" })}</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
-          {[["You owe Sam", "$35.89"], ["To buy", "5 items"], ["Your share", "39%"]].map(([l, v]) => (
+          {[[t("home.youOwe", { name: "Sam" }), "$35.89"], [t("home.toBuy"), t("home.items", { count: 5 })], [t("home.yourShare"), "39%"]].map(([l, v]) => (
             <div key={l} className="rounded-xl border border-slate-300 p-2"><p className="truncate text-[10px] text-muted">{l}</p><p className="text-sm font-bold">{v}</p></div>
           ))}
         </div>
-        <p className="mb-1 mt-5 font-bold">Your turn</p>
+        <p className="mb-1 mt-5 font-bold">{t("home.yourTurn")}</p>
         <div className="divide-y divide-slate-200">
-          {rows.map(([cat, t, sub, kind]) => (
-            <div key={t} className="flex items-center gap-2.5 py-2.5">
+          {rows.map(([cat, title, sub, kind]) => (
+            <div key={title} className="flex items-center gap-2.5 py-2.5">
               <CategoryIcon category={cat} className="h-9 w-9" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold">{t}</p>
+                <p className="truncate text-[13px] font-semibold">{title}</p>
                 <p className={`text-[11px] ${kind === "late" ? "text-peach-700" : "text-muted"}`}>{sub}</p>
               </div>
-              {kind === "grab" ? <span className="rounded-md bg-peach-500 px-2 py-1 text-[10px] font-semibold text-white">I'll do it</span> : <span className="rounded-md border border-ink px-2 py-1 text-[10px] font-semibold">Done</span>}
+              {kind === "grab" ? <span className="rounded-md bg-peach-500 px-2 py-1 text-[10px] font-semibold text-white">{t("task.claim")}</span> : <span className="rounded-md border border-ink px-2 py-1 text-[10px] font-semibold">{t("task.done")}</span>}
             </div>
           ))}
         </div>

@@ -61,7 +61,7 @@ export function PlanScene({ p }: { p: number }) {
               <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                 <div className="h-full rounded-full bg-ink" style={{ width: `${v}%` }} />
               </div>
-              <span className="w-9 text-right text-[11px] tabular-nums text-muted">{Math.round(v)}%</span>
+              <span className="w-9 text-end text-[11px] tabular-nums text-muted">{Math.round(v)}%</span>
             </div>
           );
         })}
@@ -266,10 +266,10 @@ export function AssistantScene({ p }: { p: number }) {
   return (
     <div>
       <Title kicker="Friday, 11:48 PM">Assistant</Title>
-      <div className="ml-6 rounded-2xl rounded-br-md bg-ink px-3 py-2.5 text-[13px] text-white" style={{ minHeight: 44 }}>
-        {typed}<span className={`ml-0.5 inline-block h-3.5 w-px translate-y-0.5 bg-white ${p < 0.47 ? "animate-pulse" : "opacity-0"}`} />
+      <div className="ms-6 rounded-2xl rounded-br-md bg-ink px-3 py-2.5 text-[13px] text-white" style={{ minHeight: 44 }}>
+        {typed}<span className={`ms-0.5 inline-block h-3.5 w-px translate-y-0.5 bg-white ${p < 0.47 ? "animate-pulse" : "opacity-0"}`} />
       </div>
-      <div className="mr-6 mt-3 rounded-2xl rounded-bl-md border border-slate-300 p-3" style={enter(draft)}>
+      <div className="me-6 mt-3 rounded-2xl rounded-bl-md border border-slate-300 p-3" style={enter(draft)}>
         <p className="text-[11px] text-muted">Draft · nothing saved yet</p>
         <div className="mt-1.5 flex items-baseline justify-between">
           <p className="text-[13px] font-semibold">Pizza</p>
@@ -340,7 +340,7 @@ export function QuickAddScene({ p }: { p: number }) {
                 <span className="min-w-0 flex-1 truncate text-[13px]">{typed || <span className="text-muted">Quick add…</span>}</span>
                 <span className="rounded-lg bg-ink px-2.5 py-1 text-[11px] font-semibold text-white">Add</span>
               </div>
-              <div className="mt-1.5 flex items-center gap-2 pl-1" style={enter(res, 8)}>
+              <div className="mt-1.5 flex items-center gap-2 ps-1" style={enter(res, 8)}>
                 <span className="rounded-full border border-slate-300 px-2 py-0.5 text-[10px] font-semibold">{l.kind}</span>
                 <span className="text-[11px] text-muted">{l.detail}</span>
               </div>
