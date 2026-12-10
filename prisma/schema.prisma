@@ -75,6 +75,12 @@ model Household {
   kind          HouseholdKind @default(APARTMENT)
   // Dorm rooms rarely share bills, so Money starts hidden there. Turning it off hides it, it deletes nothing.
   moneyEnabled  Boolean  @default(true)
+  // Apartments: lease dates (household-local YYYY-MM-DD), the security deposit and what the landlord kept.
+  leaseStart             String?
+  leaseEnd               String?
+  depositCents           Int?
+  depositDeductionCents  Int?
+  moveOutChecklistAt     DateTime?
   timezone      String   @default("America/New_York")
   currency      String   @default("USD")
   isDemo        Boolean  @default(false)

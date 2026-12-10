@@ -14,6 +14,7 @@ import { clearAway, setAway } from "@/server/away";
 import { requireHousehold, requireUser, setCurrentHousehold } from "@/server/session";
 import { toActionError, type ActionState } from "@/server/action";
 import { starterChores } from "@/lib/starter-chores";
+import { addMoveOutChecklist, updateLease } from "@/server/lease";
 import { ONBOARDING_DONE } from "@/components/onboarding-steps";
 
 export async function createHouseholdAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -202,4 +203,29 @@ export async function clearAwayAction() {
   await clearAway(user.id, household.id);
   revalidatePath("/", "layout");
   redirect("/household#away");
+}
+
+export async function updateLeaseAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const { user, household } = await requireHousehold();
+    await updateLease(user.id, household.id, {
+      leaseStart: String(fd.get("leaseStart") ?? ""), leaseEnd: String(fd.get("leaseEnd") ?? ""),
+      deposit: String(fd.get("deposit") ?? ""), deductions: String(fd.get("deductions") ?? ""),
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Lease saved" };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function addMoveOutChecklistAction(_: ActionState, _fd: FormData): Promise<ActionState> {
+  try {
+    const { user, household } = await requireHousehold();
+    const n = await addMoveOutChecklist(user.id, household.id);
+    revalidatePath("/", "layout");
+    return { ok: true, message: `Added ${n} move-out tasks to Chores, up for grabs` };
+  } catch (e) {
+    return toActionError(e);
+  }
 }

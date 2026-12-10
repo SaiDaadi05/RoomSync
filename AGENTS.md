@@ -81,6 +81,7 @@ Everything below is merged to `main` and live at https://roomsync-brown.vercel.a
 - Notifications: in-app, web push (VAPID keys set on production; not yet tested on a real phone), weekly recap.
 - Demo: `/how-it-works` is a scroll-through story of one week (the main demo). "Open the demo house" creates a throwaway demo household; demo houses are deleted after 48 hours by the daily job.
 - Onboarding: first-run setup and an in-app tour.
+- Dorm or apartment (`Household.kind`): setup asks, presets starter chores (`src/lib/starter-chores.ts`), and dorms start with Money hidden (`moneyEnabled`; nothing is deleted). Dorms get a roommate agreement template (`src/lib/agreement.ts`) and Planner > Classes (`src/server/classes.ts`, `src/lib/room-times.ts`: room-to-yourself times; classes are busy time in the planner). Apartments get lease dates, a deposit split and a move-out checklist (`src/server/lease.ts`, `src/lib/lease.ts`). No utility splitting: the property usually handles utilities.
 
 ### Not done yet / needs setup
 

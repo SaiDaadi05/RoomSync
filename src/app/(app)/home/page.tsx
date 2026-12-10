@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listClasses } from "@/server/classes";
 import { fmtSpan, roomToYourself } from "@/lib/room-times";
+import { daysUntil } from "@/lib/lease";
 import { DateTime } from "luxon";
 import { requireHousehold } from "@/server/session";
 import { listOccurrences } from "@/server/tasks";
@@ -38,6 +39,7 @@ export default async function HomePage() {
   const roomFree = members.length > 1 && members.every((m) => classes.some((c) => c.userId === m.id))
     ? roomToYourself(classes, members.map((m) => m.id), user.id, now.weekday).filter((s) => s.endMin > now.hour * 60 + now.minute)
     : [];
+  const leaseLeft = household.kind === "APARTMENT" && household.leaseEnd ? daysUntil(household.leaseEnd, now.toISODate()!) : null;
   const nowJs = now.toJSDate();
   const endToday = now.endOf("day").toJSDate();
   const in3 = now.plus({ days: 3 }).endOf("day").toJSDate();
@@ -105,6 +107,9 @@ export default async function HomePage() {
         })()}
       </div>
 
+      {leaseLeft !== null && leaseLeft >= 0 && leaseLeft <= 60 && (
+        <p className="-mt-4 mb-6 text-sm text-muted">The lease ends in {plural(leaseLeft, "day")}. <Link href="/household#lease" className="font-medium text-ink underline underline-offset-4">{household.moveOutChecklistAt ? "Lease and deposit" : "Add the move-out checklist"}</Link></p>
+      )}
       {roomFree.length > 0 && (
         <p className="-mt-4 mb-6 text-sm text-muted">Room to yourself today: <Link href="/planner/classes" className="font-medium text-ink underline underline-offset-4">{roomFree.map(fmtSpan).join(", ")}</Link></p>
       )}

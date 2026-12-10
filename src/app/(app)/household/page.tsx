@@ -12,7 +12,7 @@ import { CopyButton } from "@/components/copy-button";
 import { MemberActions } from "@/components/member-actions";
 import { openTaskCounts } from "@/server/members";
 import { moveOutPlan } from "@/server/moveout";
-import { AwayForm, ChangePasswordForm, HouseRulesForm, HouseholdForm, HouseholdModeForm, InviteForm, LeaveForm, PayHandlesForm, PreferencesForm } from "@/components/settings-forms";
+import { AwayForm, ChangePasswordForm, HouseRulesForm, HouseholdForm, HouseholdModeForm, LeaseForm, MoveOutChecklistButton, InviteForm, LeaveForm, PayHandlesForm, PreferencesForm } from "@/components/settings-forms";
 import { getPayHandles } from "@/server/payments";
 import { StartTourButton } from "@/components/tour/tour";
 import { revokeInviteAction } from "@/app/actions/households";
@@ -24,6 +24,8 @@ import { PushToggle } from "@/components/push-toggle";
 import { countPushDevices, pushConfigured, vapidPublicKey } from "@/server/push";
 import { getFeed } from "@/server/calendar/feed";
 import { DORM_AGREEMENT_TEMPLATE } from "@/lib/agreement";
+import { daysUntil, depositSplit, MOVE_OUT_CHECKLIST } from "@/lib/lease";
+import { formatCents } from "@/lib/money";
 
 export const metadata = { title: "Household & settings" };
 
@@ -51,6 +53,13 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
   const hm = (min: number) => DateTime.fromObject({ hour: Math.floor(min / 60), minute: min % 60 }).toFormat("h:mm a");
   const payList = [myHandles.venmoHandle && "Venmo", myHandles.paypalHandle && "PayPal", myHandles.cashtag && "Cash App"].filter(Boolean) as string[];
   const quiet = household.quietStartMin != null && household.quietEndMin != null ? `quiet ${hm(household.quietStartMin)} to ${hm(household.quietEndMin)}` : "no quiet hours";
+  const cents = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2));
+  const leaseLeft = household.leaseEnd ? daysUntil(household.leaseEnd, today) : null;
+  const deposit = household.depositCents ? depositSplit(household.depositCents, household.depositDeductionCents ?? 0, members.length) : null;
+  const leaseSummary = [
+    household.leaseEnd ? (leaseLeft! >= 0 ? `Ends ${shortDate(household.leaseEnd)}, ${leaseLeft} days left` : `Ended ${shortDate(household.leaseEnd)}`) : "No lease dates yet",
+    household.depositCents ? `${formatCents(household.depositCents, household.currency)} deposit` : null,
+  ].filter(Boolean).join(" · ");
 
   return (
     <>
@@ -168,6 +177,42 @@ export default async function HouseholdPage({ searchParams }: { searchParams: Pr
           />
           <div className="mt-4 border-t border-slate-200 pt-4"><PushToggle publicKey={pushConfigured() ? vapidPublicKey() : null} devices={pushDevices} /></div>
           </Fold>
+          {!dorm && (
+          <Fold id="lease" title="Lease and deposit" summary={leaseSummary}>
+            <div className="space-y-4">
+              {deposit && (
+                <div className="rounded-xl bg-slate-50 p-3 text-sm">
+                  <p className="mb-1 font-semibold">Deposit split{household.depositDeductionCents ? " and refunds" : ""}</p>
+                  <ul className="space-y-0.5">
+                    {members.map((m, i) => (
+                      <li key={m.id} className="flex justify-between gap-3">
+                        <span>{m.id === user.id ? "You" : m.name}</span>
+                        <span className="tabular-nums">
+                          put in {formatCents(deposit.shares[i]!, household.currency)}
+                          {household.depositDeductionCents != null && <>, gets back <b>{formatCents(deposit.refunds[i]!, household.currency)}</b></>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {household.depositDeductionCents != null && <p className="mt-1 text-xs text-muted">The landlord kept {formatCents(household.depositDeductionCents, household.currency)}, shared equally.</p>}
+                </div>
+              )}
+              {role === "OWNER" ? (
+                <LeaseForm leaseStart={household.leaseStart ?? ""} leaseEnd={household.leaseEnd ?? ""} deposit={cents(household.depositCents)} deductions={cents(household.depositDeductionCents)} />
+              ) : (
+                <p className="text-sm text-muted">{household.leaseStart && household.leaseEnd ? `Lease: ${shortDate(household.leaseStart)} to ${shortDate(household.leaseEnd)}.` : "The owner can add the lease dates and deposit."}</p>
+              )}
+              {household.leaseEnd && (household.moveOutChecklistAt ? (
+                <p className="text-sm">The move-out checklist is on <Link href="/tasks" className="font-semibold underline underline-offset-4">Chores</Link>.</p>
+              ) : (
+                <div className="border-t border-slate-200 pt-4">
+                  <p className="mb-2 text-sm text-muted">{MOVE_OUT_CHECKLIST.length} one-time tasks counting back from the lease end: notice, inspection, furniture, mail, internet, cleaning, photos, keys. Everything starts up for grabs.</p>
+                  <MoveOutChecklistButton />
+                </div>
+              ))}
+            </div>
+          </Fold>
+          )}
           <Fold id="mode" title="Dorm or apartment" summary={`${household.kind === "DORM" ? "Dorm room" : "Apartment or house"} · Money ${household.moneyEnabled ? "shown" : "hidden"}`}>
           <HouseholdModeForm kind={household.kind} moneyEnabled={household.moneyEnabled} canEdit={role === "OWNER"} />
           </Fold>

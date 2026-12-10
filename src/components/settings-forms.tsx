@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "./forms";
 import { TimezoneSelect } from "./timezone-input";
 import { changePasswordAction, updatePreferencesAction } from "@/app/actions/auth";
-import { createInviteAction, leaveHouseholdAction, recordMoveOutAction, setAwayAction, clearAwayAction, updateHouseRulesAction, updateHouseholdAction, updateHouseholdModeAction } from "@/app/actions/households";
+import { createInviteAction, leaveHouseholdAction, recordMoveOutAction, setAwayAction, clearAwayAction, updateHouseRulesAction, updateHouseholdAction, updateHouseholdModeAction, updateLeaseAction, addMoveOutChecklistAction } from "@/app/actions/households";
 import { formatCents } from "@/lib/money";
 import { updatePayHandlesAction } from "@/app/actions/money";
 
@@ -80,6 +80,43 @@ export function HouseholdModeForm({ kind, moneyEnabled, canEdit }: { kind: "APAR
         </label>
         {canEdit ? <SubmitButton className="btn-secondary">Save</SubmitButton> : <p className="text-xs text-muted">Only the owner can change these.</p>}
       </fieldset>
+    </ActionForm>
+  );
+}
+
+export function LeaseForm({ leaseStart, leaseEnd, deposit, deductions }: { leaseStart: string; leaseEnd: string; deposit: string; deductions: string }) {
+  return (
+    <ActionForm action={updateLeaseAction} className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="label" htmlFor="lease-start">Lease starts</label>
+          <input id="lease-start" type="date" name="leaseStart" defaultValue={leaseStart} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="lease-end">Lease ends</label>
+          <input id="lease-end" type="date" name="leaseEnd" defaultValue={leaseEnd} className="input" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="label" htmlFor="deposit">Security deposit</label>
+          <input id="deposit" name="deposit" inputMode="decimal" defaultValue={deposit} placeholder="2400.00" className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="deductions">Landlord kept</label>
+          <input id="deductions" name="deductions" inputMode="decimal" defaultValue={deductions} placeholder="0.00" className="input" />
+        </div>
+      </div>
+      <p className="text-xs text-muted">Fill in what the landlord kept after the inspection to see what each of you gets back. This is bookkeeping only: no money moves.</p>
+      <SubmitButton className="btn-secondary">Save lease</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function MoveOutChecklistButton() {
+  return (
+    <ActionForm action={addMoveOutChecklistAction}>
+      <SubmitButton className="btn-secondary w-full" pendingText="Adding…">Add the move-out checklist to Chores</SubmitButton>
     </ActionForm>
   );
 }
