@@ -1,14 +1,30 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ActionForm, SubmitButton } from "./forms";
+import { explainPlanAction } from "@/app/actions/assistant";
 import { acceptProposalsAction, planManuallyAction, swapAction, syncToGoogleAction, addAvailabilityAction, respondSwapAction, createHandoffAction, respondHandoffAction } from "@/app/actions/planner";
 
 export type ProposalView = { occurrenceId: string; title: string; who: string; when: string; reason: string; ok: boolean; payload: string };
 
-export function ProposalsForm({ proposals, cta, defaultChecked = true }: { proposals: ProposalView[]; cta: string; defaultChecked?: boolean }) {
+export function ProposalsForm({ proposals, cta, defaultChecked = true, explainWeek }: { proposals: ProposalView[]; cta: string; defaultChecked?: boolean; explainWeek?: number }) {
   const okCount = proposals.filter((p) => p.ok).length;
+  // Claude's one-line "why" for each pick, fetched after the page shows so the plan never waits on it.
+  const [why, setWhy] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (explainWeek === undefined) return;
+    let live = true;
+    explainPlanAction(explainWeek).then((r) => { if (live) setWhy(r); }).catch(() => { if (live) setWhy({}); });
+    return () => { live = false; };
+  }, [explainWeek]);
+  const explained = why && Object.keys(why).length > 0;
   return (
     <ActionForm action={acceptProposalsAction} className="space-y-2">
+      {explainWeek !== undefined && (
+        <p className="text-xs text-muted" aria-live="polite">
+          {why === null ? "Claude is writing a short reason for each pick…" : explained ? "First line under each pick: Claude's summary of the planner's facts, which are shown below it." : ""}
+        </p>
+      )}
       <ul className="space-y-2">
         {proposals.map((p) => (
           <li key={p.occurrenceId} className={`card p-3 ${p.ok ? "" : "border-amber-200 bg-amber-50"}`}>
@@ -17,6 +33,7 @@ export function ProposalsForm({ proposals, cta, defaultChecked = true }: { propo
               <span className="flex-1">
                 <span className="block font-medium">{p.title}</span>
                 {p.ok && <span className="block text-sm"><b>{p.who}</b> · {p.when}</span>}
+                {why?.[p.occurrenceId] && <span className="mt-0.5 block text-sm text-slate-700">{why[p.occurrenceId]}</span>}
                 <span className="block text-xs text-muted">{p.reason}</span>
               </span>
             </label>
